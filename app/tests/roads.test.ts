@@ -133,3 +133,26 @@ describe('a tight trip, planned the way people drive', () => {
     expect(buildView(st, { set, later: () => {}, toggleOffline: () => {} } as any).relax).toBeNull();
   });
 });
+
+describe('the relaxed offer uses spare days first', () => {
+  it('a 5-day trip with days to spare gets the nights on the way without adding days', async () => {
+    const { buildView } = await import('../src/view');
+    const { initialState } = await import('../src/state');
+    let st: any = { ...initialState(), screen: 'app', ...s('Lahore', 'naran'), days: 5 };
+    const set = (x: any) => { st = { ...st, ...x }; };
+    const v = buildView(st, { set, later: () => {}, toggleOffline: () => {} } as any);
+    expect(v.relax!.cta).toBe('Make it relaxed');
+    expect(v.relax!.text).toMatch(/in your 5 days \(2 days less exploring\)/);
+    v.relax!.apply();
+    expect(st.days).toBe(5);
+    const p = buildPlan(st);
+    expect(p.days.filter(d => d.kind === 'drive' || d.kind === 'return')).toHaveLength(4);
+    expect(p.days.filter(d => d.kind === 'explore')).toHaveLength(1);
+  });
+  it('a 4-day trip needs one more day', async () => {
+    const { buildView } = await import('../src/view');
+    const { initialState } = await import('../src/state');
+    const v = buildView({ ...initialState(), screen: 'app', ...s('Lahore', 'naran'), days: 4 } as any, { set: () => {}, later: () => {}, toggleOffline: () => {} } as any);
+    expect(v.relax!.cta).toBe('Add 1 day');
+  });
+});

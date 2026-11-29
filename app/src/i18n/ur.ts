@@ -2399,4 +2399,8 @@ export const UR: Record<string, string> = {
   "Add {n} days": "{n} din shamil karein",
   "A relaxed trip: {n} more days, shorter drives.": "Aaram wala safar: {n} din zyada, chhoti drives.",
   "Add 1 day": "1 din shamil karein",
+  "Up to {time} at the wheel. Relaxed: a night in {places} on the way, in your {days} days (1 day less exploring).": "{time} tak driving. Aaram se: raste mein {places} mein raat, aap ke {days} din mein hi (1 din kam ghoomna).",
+  "Up to {time} at the wheel. Relaxed: a night in {places} on the way, in your {days} days ({n} days less exploring).": "{time} tak driving. Aaram se: raste mein {places} mein raat, aap ke {days} din mein hi ({n} din kam ghoomna).",
+  "Make it relaxed": "Aaram wala bana dein",
+  "A relaxed trip: shorter drives, same days.": "Aaram wala safar: chhoti drives, utne hi din.",
 };

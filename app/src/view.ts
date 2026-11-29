@@ -921,14 +921,21 @@ export function buildView(s: AppState, api: Api) {
     if (view.isAir) return null;
     const long = view.plan.days.filter(d => (d.kind === 'drive' || d.kind === 'return') && d.track && d.roadNight?.options.length && !d.roadNight.chosen)
       .map(d => ({ d, h: d.track!.legs.reduce((a, l) => a + l.h, 0) })).filter(x => x.h >= TIGHT_H);
-    if (!long.length || s.days + long.length > 14) return null;
-    const breaks = long.map(x => `${x.d.roadNight!.dir}:${x.d.roadNight!.options[0].node}`), towns = [...new Set(long.map(x => x.d.roadNight!.options[0].town))];
-    const most = Math.max(...long.map(x => x.h)), n = long.length;
+    if (!long.length) return null;
+    // Nights on the way use spare explore days first (one is always kept for the place); only the rest are new days.
+    const explore = view.plan.days.filter(d => d.kind === 'explore').length, n = long.length, add = Math.max(0, n - Math.max(0, explore - 1));
+    if (s.days + add > 14) return null;
+    const breaks = long.map(x => `${x.d.roadNight!.dir}:${x.d.roadNight!.options[0].node}`), places = [...new Set(long.map(x => x.d.roadNight!.options[0].town))].join(', ');
+    const time = dur(Math.max(...long.map(x => x.h))), fewer = n - add;
     return {
       title: n === 1 ? t('A tight trip: 1 long driving day') : t('A tight trip: {n} long driving days', { n }),
-      text: t('Up to {time} at the wheel. Relaxed: {n} more days, with a night in {places} on the way.', { time: dur(most), n, places: towns.join(', ') }),
-      cta: n === 1 ? t('Add 1 day') : t('Add {n} days', { n }),
-      apply: () => set({ breaks: [...s.breaks, ...breaks], days: s.days + n, daysSet: true, dayOpen: null, toast: t('A relaxed trip: {n} more days, shorter drives.', { n }) })
+      text: add === 0
+        ? (fewer === 1 ? t('Up to {time} at the wheel. Relaxed: a night in {places} on the way, in your {days} days (1 day less exploring).', { time, places, days: s.days })
+          : t('Up to {time} at the wheel. Relaxed: a night in {places} on the way, in your {days} days ({n} days less exploring).', { time, places, days: s.days, n: fewer }))
+        : t('Up to {time} at the wheel. Relaxed: {n} more days, with a night in {places} on the way.', { time, n: add, places }),
+      cta: add === 0 ? t('Make it relaxed') : add === 1 ? t('Add 1 day') : t('Add {n} days', { n: add }),
+      apply: () => set({ breaks: [...s.breaks, ...breaks], days: s.days + add, daysSet: true, dayOpen: null,
+        toast: add === 0 ? t('A relaxed trip: shorter drives, same days.') : t('A relaxed trip: {n} more days, shorter drives.', { n: add }) })
     };
   })();
 
