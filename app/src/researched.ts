@@ -5,14 +5,14 @@ import type { PriceList, Section } from './prices';
 
 export const RESEARCHED_ON = '2026-10-12';
 /** Sections looked up again later than the rest. */
-export const RESEARCHED_LATER: Partial<Record<Section, string>> = { fuel: '2026-11-06' };
+export const RESEARCHED_LATER: Partial<Record<Section, string>> = { fuel: '2026-11-28' };
 
 /** Sections whose figures had 2026 sources. Flights and most jeep trips did not. */
 export const RESEARCHED_SECTIONS: Section[] = ['fuel', 'tolls', 'stays', 'hire', 'coach'];
 
 export const RESEARCHED: { [K in keyof PriceList]?: Partial<PriceList[K]> } = {
-  // Petroleum Division price from 6 Nov 2026 (petrol cut Rs 9.41, diesel Rs 5.56), as reported by Bloom Pakistan and Pakistan Times.
-  fuel: { petrol: 352.59, diesel: 382.25 },
+  // OGRA price from 28 Nov 2026 (petrol cut Re 1, diesel unchanged), as reported by Business Recorder and Profit.
+  fuel: { petrol: 312, diesel: 346 },
   // NHA revisions of 5 Jul (M-2: Rs 1,430) and 10 Jul 2026 (M-1 700, M-3 1,000, M-4 1,350,
   // M-5 1,500, M-14 800, E-35 400), Swat Expressway Rs 270, M-9 Rs 460. Roads that cover
   // part of a motorway are priced by distance; M-Tag rates (cars without M-Tag pay more).
