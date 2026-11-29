@@ -78,13 +78,18 @@ export function placesFetch(kind: PlaceKind, lat: number, lon: number) {
   return liveFetch('places', placesKey(kind, lat, lon), placesUrl(kind, lat, lon), (j: { spots?: Spot[] }) => Array.isArray(j?.spots) ? j.spots : []);
 }
 
-/** Destination summary from Wikivoyage, falling back to Wikipedia. No key needed. */
+/** Destination summary from Wikivoyage, falling back to Wikipedia. No key needed.
+ * A search can land on the wrong page ("Kalam" finds Rameswaram, birthplace of Dr Abdul Kalam), so a page counts only
+ * when its title has the place's name and its text is about Pakistan; otherwise no summary rather than a wrong one. */
 export function wikiFetch(D: Dest) {
-  const q = D.generic ? `${D.name} ${D.region}` : D.name;
-  const api = (site: string) => `https://${site}/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=4&inprop=url&pithumbsize=640`;
+  const q = `${D.generic ? `${D.name} ${D.region}` : D.name} Pakistan`;
+  const api = (site: string) => `https://${site}/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=extracts|pageimages|info&exintro=1&explaintext=1&exsentences=4&exlimit=5&inprop=url&pithumbsize=640&piprop=thumbnail&pilimit=5`;
+  const words = D.name.toLowerCase().replace(/\(.*?\)/g, ' ').split(/[^a-z]+/).filter(w => w.length > 3 && !['valley', 'lake', 'city', 'meadows', 'pass', 'top', 'and'].includes(w));
+  const PK = /Pakistan|Gilgit|Baltistan|Khyber|Pakhtunkhwa|Punjab|Sindh|Balochistan|Kashmir|Swat|Hunza|Karakoram/i;
   const pick = (j: any, source: WikiInfo['source']): WikiInfo | null => {
-    const p = j?.query?.pages && Object.values<any>(j.query.pages)[0];
-    return p && p.extract && p.extract.length > 60 ? { title: p.title, extract: p.extract, image: p.thumbnail?.source, url: p.fullurl, source } : null;
+    const pages = j?.query?.pages ? Object.values<any>(j.query.pages).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)) : [];
+    const p = pages.find(x => x.extract && x.extract.length > 60 && (!words.length || words.some(w => x.title.toLowerCase().includes(w))) && PK.test(x.extract));
+    return p ? { title: p.title, extract: p.extract, image: p.thumbnail?.source, url: p.fullurl, source } : null;
   };
   return liveFetch('wiki', D.id, api('en.wikivoyage.org'), async j => pick(j, 'Wikivoyage') ?? pick(await (await fetch(api('en.wikipedia.org'))).json(), 'Wikipedia'));
 }

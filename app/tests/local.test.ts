@@ -1,5 +1,5 @@
 // Trusted hotels, drivers and road alerts the admin adds, and which trips they reach.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isoAdd } from '../src/engine/format';
 import { AREAS, kmFromLine, onTrip, waLink } from '../src/local';
 import { applyPrices } from '../src/prices';
@@ -13,7 +13,7 @@ const trip = (p: Partial<AppState>): AppState => ({ ...initialState(), screen: '
 const view = (p: Partial<AppState>) => buildView(trip(p), api);
 const id = (name: string) => AREAS.find(a => a.name === name)!.id;
 
-afterEach(() => { applyPrices(null); setReviews([]); clearRated(); });
+afterEach(() => { applyPrices(null); setReviews([]); clearRated(); vi.useRealTimers(); });
 
 describe('places and phone numbers', () => {
   it('lists destinations, towns and passes once each', () => {
@@ -80,6 +80,8 @@ describe('reviews', () => {
   });
 
   it('shows ratings while planning, and Rate only once the stay is over', () => {
+    // A July "today", so the trip to Naran falls in its open season (it doesn't depend on when the test runs).
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-07-01T09:00:00'));
     applyPrices({ hotels: [{ id: 'h1', name: 'Pine Lodge', area: id('Naran'), tier: 'standard', price: 9000, phone: '', note: '', checked: '', active: true }],
       drivers: [{ id: 'd1', name: 'Karim', area: id('Naran'), vehicle: 'Jeep', seats: 5, rate: 0, phone: '', note: '', checked: '', active: true }] });
     setReviews([rv(1, 'h1', 4, 'Good')]);
