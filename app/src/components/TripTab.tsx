@@ -257,6 +257,15 @@ export function TripTab({ v, api }: { v: View; api: Api }) {
             <h2 style={css('margin:0;font-size:16px;font-weight:800')}>{t('Your route, day by day')}</h2>
             <div style={css('font-size:12px;color:var(--mute);font-weight:600;margin-top:4px;line-height:1.45')}>{plan.via}</div>
           </div>
+          {/* Planned the way people drive (long days); the relaxed version is one tap away. */}
+          {v.relax && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.4)')}>
+            <i className="ph-fill ph-steering-wheel" style={css('font-size:20px;color:var(--amb2);flex:none')} />
+            <div style={css('flex:1;min-width:180px')}>
+              <div style={css('font-size:13px;font-weight:800;line-height:1.35')}>{v.relax.title}</div>
+              <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:2px;line-height:1.45')}>{v.relax.text}</div>
+            </div>
+            <button onClick={v.relax.apply} style={css('flex:none;min-height:38px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;cursor:pointer')}>{v.relax.cta}</button>
+          </div>}
           <ol style={css('display:flex;flex-direction:column;margin:10px 0 0;padding:0;list-style:none;position:relative')}>
             {plan.days.map((d, i) => {
               const q = dayQuick(d);

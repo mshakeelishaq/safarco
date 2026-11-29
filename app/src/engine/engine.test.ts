@@ -8,11 +8,11 @@ const base: TripState = {
 
 // Expected figures match the v7 prototype's engine (project/SafarCo App v7.dc.html).
 describe('road routing', () => {
-  it('Lahore → Skardu in July crosses Babusar in three daylight driving days', () => {
+  it('Lahore → Skardu in July crosses Babusar in two long daylight driving days', () => {
     const t = trip('skardu', 'Lahore', 7);
     expect(t.km).toBe(1010);
-    expect(t.legDays).toBe(3);
-    expect(t.minDays).toBe(7);
+    expect(t.legDays).toBe(2);
+    expect(t.minDays).toBe(5);
     expect(t.legs.some(l => /Babusar/.test(l.road))).toBe(true);
   });
 
@@ -33,11 +33,15 @@ describe('road routing', () => {
 });
 
 describe('day plan', () => {
-  it('splits Lahore → Skardu at Mansehra and Chilas and adds explore days', () => {
+  it('drives Lahore → Skardu in two days, by Naran, and adds explore days', () => {
     const p = buildPlan({ ...base, days: 8 });
-    expect(p.days.map(d => d.kind)).toEqual(['drive', 'drive', 'drive', 'explore', 'explore', 'return', 'return', 'return']);
-    expect(p.days.map(d => d.title).slice(0, 3)).toEqual(['Lahore → Mansehra', 'Mansehra → Chilas', 'Chilas → Skardu']);
-    expect(p.days[1].stay?.name).toBe('Shangrila Midway House Chilas');
+    expect(p.days.map(d => d.kind)).toEqual(['drive', 'drive', 'explore', 'explore', 'explore', 'explore', 'return', 'return']);
+    expect(p.days.map(d => d.title).slice(0, 2)).toEqual(['Lahore → Naran', 'Naran → Skardu']);
+  });
+
+  it('a night on the way, when asked for, makes the same trip three gentler days', () => {
+    const p = buildPlan({ ...base, days: 8, breaks: ['out:CHL', 'back:CHL'] });
+    expect(p.days.filter(d => d.kind === 'drive').map(d => d.title)).toEqual(['Lahore → Mansehra', 'Mansehra → Chilas', 'Chilas → Skardu']);
   });
 });
 

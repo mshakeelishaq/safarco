@@ -111,3 +111,25 @@ describe('the map road on a circuit', () => {
     expect(r.via.pts.some(([la, lo]) => la > 34.85 && la < 35.22 && lo > 75.05 && lo < 75.75)).toBe(false);
   });
 });
+
+describe('a tight trip, planned the way people drive', () => {
+  it('drives Lahore → Naran in one day, even in November, and offers a relaxed version', async () => {
+    const { buildView } = await import('../src/view');
+    const { initialState } = await import('../src/state');
+    for (const startDate of ['2027-07-10', '2027-11-10']) {
+      const p = buildPlan({ ...s('Lahore', 'naran'), startDate, days: 3 });
+      expect(p.days.map(d => d.title)).toEqual(['Lahore → Naran', 'Explore Naran', 'Naran → Lahore']);
+    }
+    let st: any = { ...initialState(), screen: 'app', ...s('Lahore', 'naran'), days: 3 };
+    const set = (x: any) => { st = { ...st, ...x }; };
+    const v = buildView(st, { set, later: () => {}, toggleOffline: () => {} } as any);
+    expect(v.relax).not.toBeNull();
+    expect(v.relax!.title).toBe('A tight trip: 2 long driving days');
+    v.relax!.apply();
+    expect(st.days).toBe(5);
+    expect(st.breaks).toHaveLength(2);
+    const relaxed = buildPlan(st);
+    expect(relaxed.days.filter(d => d.kind === 'drive' || d.kind === 'return')).toHaveLength(4);
+    expect(buildView(st, { set, later: () => {}, toggleOffline: () => {} } as any).relax).toBeNull();
+  });
+});

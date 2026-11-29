@@ -2393,4 +2393,10 @@ export const UR: Record<string, string> = {
   "{amount} a person a day": "{amount} fi shakhs rozana",
   "{amount} a litre at the pump": "pump par {amount} fi litre",
   "petrol {petrol}, diesel {diesel} a litre at the pump (government rate + Rs {extra})": "pump par petrol {petrol}, diesel {diesel} fi litre (sarkari rate + Rs {extra})",
+  "A tight trip: 1 long driving day": "Tight safar: 1 lamba driving din",
+  "A tight trip: {n} long driving days": "Tight safar: {n} lambe driving din",
+  "Up to {time} at the wheel. Relaxed: {n} more days, with a night in {places} on the way.": "{time} tak driving. Aaram se: {n} din zyada, raste mein {places} mein raat.",
+  "Add {n} days": "{n} din shamil karein",
+  "A relaxed trip: {n} more days, shorter drives.": "Aaram wala safar: {n} din zyada, chhoti drives.",
+  "Add 1 day": "1 din shamil karein",
 };

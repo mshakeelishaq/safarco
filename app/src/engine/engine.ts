@@ -74,7 +74,13 @@ export function roadFit(vehicle: VehicleId, key: string, origin: string | null, 
   return null;
 }
 
-export const MAX_DRIVE_H = 10;
+// A full driving day, the way people drive the north: up to 11 h at the wheel, leaving early, in by sunset.
+// The plan offers a relaxed version (a night on the way) when days are long.
+export const DRIVE = { maxH: 11, cap: 13, lead: 5 };
+/** Most hours at the wheel in a planned day (DRIVE.maxH). */
+export let MAX_DRIVE_H = DRIVE.maxH;
+/** Change the day limits (the prototype comparison tests use the old ones). */
+export function setDriveLimits(d: Partial<typeof DRIVE>) { Object.assign(DRIVE, d); MAX_DRIVE_H = DRIVE.maxH; resetTripCache(); }
 export const babusarClosed = (m: number) => !(m >= 6 && m <= 10);
 export const jeepsFor = (P: number) => Math.max(1, Math.ceil(P / 5));
 
@@ -436,7 +442,7 @@ export function tripFrom(key: string, o: { n: string; lat: number; lon: number }
     if (ratio > 0.85 && ratio < 1.15) { legs.forEach(l => { l.km *= ratio; l.h *= ratio; }); flat *= ratio; mtn *= ratio; hours *= ratio; live = { km: lvR.data.km, ratio }; }
     else live = { km: lvR.data.km, ratio, ignored: true };
   }
-  const km = Math.max(10, Math.round((flat + mtn) / 5) * 5), sp = splitDays(legs, Math.min(12, SUNSET[month - 1] - 0.5 - 5));
+  const km = Math.max(10, Math.round((flat + mtn) / 5) * 5), sp = splitDays(legs, W_OF(month));
   return (TRIP_CACHE[ck] = { ...D, from: o.n, to: D.name, km, kmStr: fmtN(km), flatKm: flat, mtnKm: mtn, hours, hrs: D.hub !== undefined ? t('{n} h drive + jeep', { n: Math.round(hours) }) : t('{n} h drive', { n: Math.round(hours) }),
     tolls, legs, cuts: sp.cuts, via: via.length ? via.slice(0, 4).join(' · ') : t('Local roads'), legDays: sp.L, minDays: sp.L * 2 + 1, live, tiles: Math.round(km / 3 + 40) });
 }
@@ -930,7 +936,7 @@ LIVE.routeHooks.add(() => { for (const k in CIRCUITS) delete CIRCUITS[k]; });
 
 /** Where a destination is, as a starting point for the next stretch. */
 const pointOf = (k: string) => { const D = DST(k); return { n: '@' + k, lat: D.lat, lon: D.lon }; };
-const W_OF = (m: number) => Math.min(12, SUNSET[m - 1] - 0.5 - 5);
+const W_OF = (m: number) => Math.min(DRIVE.cap, SUNSET[m - 1] - DRIVE.lead);
 
 /** A stretch's legs, with the start and end named for the circuit ('@hunza', 'HOME'). */
 function hopLegs(tr: Trip, from: string, to: string, reverse = false): Leg[] {

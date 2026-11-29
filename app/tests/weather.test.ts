@@ -61,15 +61,15 @@ describe('weather along the route', () => {
     expect(x.typical).toBe(false);
     if (hour >= 12) expect(x.flags.map(f => f.kind)).toEqual(expect.arrayContaining(['snow', 'ice']));
     // Leaving late enough to reach the pass after noon gets an earlier suggestion.
-    const late = buildPlan({ ...base, depart: 9 }), lp = routePoints({ ...base, depart: 9 }, late, null);
-    const lw = weatherPlan({ ...base, depart: 9 }, late, lp);
+    const late = buildPlan({ ...base, depart: 10 }), lp = routePoints({ ...base, depart: 10 }, late, null);
+    const lw = weatherPlan({ ...base, depart: 10 }, late, lp);
     LIVE.rw[lw.urls.fcRoad!] = LIVE.rw[w.urls.fcRoad!]; LIVE.rw[lw.urls.fcPass!] = LIVE.rw[w.urls.fcPass!];
     const lpass = lp.find(p => p.pass)!;
-    expect(9 + lpass.offsetH).toBeGreaterThanOrEqual(12);
-    expect(pointWx(lw, lpass, 9 + lpass.offsetH, false)!.flags.map(f => f.kind)).toContain('snow');
+    expect(10 + lpass.offsetH).toBeGreaterThanOrEqual(12);
+    expect(pointWx(lw, lpass, 10 + lpass.offsetH, false)!.flags.map(f => f.kind)).toContain('snow');
     const b = bestDeparture(lw, late, lp, false);
     expect(b).not.toBeNull();
-    expect(b!.dep).toBeLessThan(9);
+    expect(b!.dep).toBeLessThan(10);
     expect(b!.text).toMatch(/Babusar Top/);
     const view = weatherView(base, plan, points, w);
     expect(view.pack.map(p => p.key)).toEqual(expect.arrayContaining(['meds', 'id', 'cash']));

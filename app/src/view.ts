@@ -7,6 +7,8 @@ import { dismissInstall, offerInstallNow, startInstall, wasDismissed } from './i
 import { foodTipsFor } from './foodtips';
 import { drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache } from './engine/engine';
 import { clock, dayLabel, dur, fmt, fmtN, inM, isoAdd, isoOf, isoOff, kShort, mapsQ, mon } from './engine/format';
+/** A driving day this long (hours at the wheel) makes the trip tight: the plan offers a night on the way. */
+const TIGHT_H = 8;
 import { LIVE, fxRate, placesKey, routeKey, type Spot } from './engine/live';
 import { sunTimes } from './engine/sun';
 import { checkPricesUrl, flightSearchUrl, nightRange, pkrUsd, usd } from './money';
@@ -914,6 +916,22 @@ export function buildView(s: AppState, api: Api) {
   };
 
   // ---- "Which day should go?": a rest day, a free day, a little less sightseeing, a long drive, or a place ----
+  // ---- A tight trip: long driving days. Offer the relaxed version (a night on the way, a day more each) ----
+  const relax = (() => {
+    if (view.isAir) return null;
+    const long = view.plan.days.filter(d => (d.kind === 'drive' || d.kind === 'return') && d.track && d.roadNight?.options.length && !d.roadNight.chosen)
+      .map(d => ({ d, h: d.track!.legs.reduce((a, l) => a + l.h, 0) })).filter(x => x.h >= TIGHT_H);
+    if (!long.length || s.days + long.length > 14) return null;
+    const breaks = long.map(x => `${x.d.roadNight!.dir}:${x.d.roadNight!.options[0].node}`), towns = [...new Set(long.map(x => x.d.roadNight!.options[0].town))];
+    const most = Math.max(...long.map(x => x.h)), n = long.length;
+    return {
+      title: n === 1 ? t('A tight trip: 1 long driving day') : t('A tight trip: {n} long driving days', { n }),
+      text: t('Up to {time} at the wheel. Relaxed: {n} more days, with a night in {places} on the way.', { time: dur(most), n, places: towns.join(', ') }),
+      cta: n === 1 ? t('Add 1 day') : t('Add {n} days', { n }),
+      apply: () => set({ breaks: [...s.breaks, ...breaks], days: s.days + n, daysSet: true, dayOpen: null, toast: t('A relaxed trip: {n} more days, shorter drives.', { n }) })
+    };
+  })();
+
   const lessDays = s.sheet === 'lessdays' && s.days > 1 ? (() => {
     const days = s.days - 1, places = L ? L.order : [s.corridor], items: { key: string; icon: string; title: string; sub: string; apply: () => void }[] = [];
     // Going down by more than one day: each choice takes one out, and the sheet asks again until the trip is that long.
@@ -991,6 +1009,6 @@ export function buildView(s: AppState, api: Api) {
       share: api.shareCard
     };
   })();
-  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate };
+  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax };
 }
 export type View = ReturnType<typeof buildView>;
