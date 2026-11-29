@@ -21,6 +21,8 @@ export interface TripState {
   wish?: WishId | null;
   /** More places on the same trip (a circuit), besides the main destination `corridor`. */
   extra?: string[];
+  /** A destination on the way home to spend a day in (the last stop of the trip). */
+  homeStop?: string | null;
   /** Whether `cap` is a real spending limit. Without one, trips are priced, not filtered. */
   capOn?: boolean;
   /** Nearby places the traveller chose to sleep at, instead of seeing them on a day trip from a base. */
@@ -930,7 +932,7 @@ export function suggestions(s: TripState & { pickId: string | null }) {
 /** One stretch of a circuit: from home or a place to the next place, or back home. */
 /** `short`: a hop between two places of under 1½ hours' driving, done on the morning of a day there, not as a day of its own. */
 export interface Hop { to: string; legs: Leg[]; km: number; flatKm: number; mtnKm: number; hours: number; tolls: [string, number][]; days: number; short?: boolean }
-export interface Circuit { order: string[]; hops: Hop[]; km: number; flatKm: number; mtnKm: number; hours: number; tolls: [string, number][]; legDays: number; minDays: number }
+export interface Circuit { order: string[]; /** A day on the way home: the last place, and the first to get a day. */ homeStop?: string; hops: Hop[]; km: number; flatKm: number; mtnKm: number; hours: number; tolls: [string, number][]; legDays: number; minDays: number }
 const CIRCUITS: Record<string, Circuit | null> = {};
 LIVE.routeHooks.add(() => { for (const k in CIRCUITS) delete CIRCUITS[k]; });
 
@@ -986,9 +988,10 @@ const sideIds = (s: TripState) => new Set(Object.values(sideTrips(s)).flat());
 /** The circuit for a trip with more than one place: the shortest order, each stretch, and home. Null for one place. */
 export function circuit(s: TripState): Circuit | null {
   // Nearby places seen on day trips aren't stops of the circuit.
-  const sides = sideIds(s), extra = (s.extra || []).filter((k, i, a) => k && k !== s.corridor && a.indexOf(k) === i).slice(0, 3).filter(k => !sides.has(k));
-  if (!extra.length || s.vehicle === 'air') return null;
-  const m = mon(s), ck = `${s.origin}|${s.corridor}|${extra.join(',')}|${m}`; if (ck in CIRCUITS) return CIRCUITS[ck];
+  const sides = sideIds(s), hs = s.homeStop && s.homeStop !== s.corridor && !sides.has(s.homeStop) && onWayHome(s, s.homeStop) ? s.homeStop : null;
+  const extra = (s.extra || []).filter((k, i, a) => k && k !== s.corridor && k !== hs && a.indexOf(k) === i).slice(0, hs ? 2 : 3).filter(k => !sides.has(k));
+  if ((!extra.length && !hs) || s.vehicle === 'air') return null;
+  const m = mon(s), ck = `${s.origin}|${s.corridor}|${extra.join(',')}|${hs || ''}|${m}`; if (ck in CIRCUITS) return CIRCUITS[ck];
   const places = [s.corridor, ...extra], home = cityOr(s.origin);
   const out = (k: string) => trip(k, s.origin, m), between = (a: string, b: string) => tripFrom(b, pointOf(a), m);
   // Try every order (at most 4 places, 24 orders) and keep the shortest loop.
@@ -996,7 +999,8 @@ export function circuit(s: TripState): Circuit | null {
   const loopKm = (o: string[]) => out(o[0]).km + o.slice(1).reduce((a, k, i) => a + between(o[i], k).km, 0) + out(o[o.length - 1]).km;
   // Equal loops: visit the nearest place first (Naran on the way up, not on the way back).
   const score = (o: string[]) => loopKm(o) + out(o[0]).km * 0.02;
-  const order = perms(places).reduce((best, o) => score(o) < score(best) ? o : best);
+  // A day on the way home always comes last.
+  const order = [...perms(places).reduce((best, o) => score(o) < score(best) ? o : best), ...(hs ? [hs] : [])];
   const hops: Hop[] = [hopOf(hopLegs(out(order[0]), 'HOME', '@' + order[0]), order[0], m)];
   for (let i = 1; i < order.length; i++) hops.push(hopOf(hopLegs(between(order[i - 1], order[i]), '@' + order[i - 1], '@' + order[i]), order[i], m));
   hops.push(hopOf(hopLegs(out(order[order.length - 1]), 'HOME', '@' + order[order.length - 1], true), 'HOME', m));
@@ -1004,7 +1008,7 @@ export function circuit(s: TripState): Circuit | null {
   // Skardu → Shigar is under an hour: no driving day for it, just a morning drive on the first day there.
   hops.forEach((h, i) => { if (i > 0 && i < hops.length - 1 && h.hours <= 1.5) { h.short = true; h.days = 0; } });
   const sum = (f: (h: Hop) => number) => hops.reduce((a, h) => a + f(h), 0), legDays = sum(h => h.days);
-  return (CIRCUITS[ck] = { order, hops, km: Math.round(sum(h => h.km) / 5) * 5, flatKm: sum(h => h.flatKm), mtnKm: sum(h => h.mtnKm), hours: sum(h => h.hours), tolls: hops.flatMap(h => h.tolls), legDays, minDays: legDays + 1 });
+  return (CIRCUITS[ck] = { order, ...(hs ? { homeStop: hs } : {}), hops, km: Math.round(sum(h => h.km) / 5) * 5, flatKm: sum(h => h.flatKm), mtnKm: sum(h => h.mtnKm), hours: sum(h => h.hours), tolls: hops.flatMap(h => h.tolls), legDays, minDays: legDays + 1 });
 }
 
 /** Free days at each place on a circuit: everyone gets one if there are enough, the rest go to places with more to see. */
@@ -1027,7 +1031,9 @@ export function circuitAlloc(s: TripState, L: Circuit) {
   const m0 = mon(s), added = L.hops.filter(h => !h.short).reduce((a, h) => { const c = hopCuts(s, L, h, m0); return a + c.cuts.length - c.base; }, 0);
   let free = Math.max(0, s.days - L.legDays - added);
   const m = mon(s), st = sideTrips(s), w = L.order.map(k => Math.max(1, placesFor(DST(k), m).length) + (st[k] || []).length * 3), out = L.order.map(() => 0);
-  for (let i = 0; i < out.length && free > 0; i++) { out[i]++; free--; }
+  // The day on the way home is what the traveller asked for, so it gets its day first.
+  const first = L.homeStop ? [L.order.length - 1, ...L.order.map((_, i) => i).slice(0, -1)] : L.order.map((_, i) => i);
+  for (const i of first) { if (free <= 0) break; out[i]++; free--; }
   while (free > 0) { const i = w.map((x, j) => x / (out[j] + 1)).reduce((b, x, j, a) => x > a[b] ? j : b, 0); out[i]++; free--; }
   return out;
 }
@@ -1094,4 +1100,29 @@ function buildCircuitPlan(s: TripState, L: Circuit): Plan {
   });
   days.forEach((d, i) => { d.num = i + 1; d.date = dayLabel(s.startDate, i); d.iso = isoOff(s.startDate, i); });
   return { days, total: days.length, sunset, rec, dep, late, hasDrive: true, air: null, loop: true };
+}
+
+/** Whether a destination is on this trip's road home (within a few km of a town on it), so a stale choice never applies. */
+function onWayHome(s: TripState, id: string) {
+  if (s.vehicle === 'air') return false;
+  const x = DST(id), t = trip(s.corridor, s.origin, mon(s));
+  return t.legs.slice(1).some(l => NODES[l.a] && hav(x.lat, x.lon, NODES[l.a][0], NODES[l.a][1]) <= 15);
+}
+
+/**
+ * Places to spend a day in on the way home: destinations the road home passes (within a few km of a town on it,
+ * not the start or the end), nearest the destination first. Not places reached by jeep and on foot (Fairy Meadows).
+ * `add`: days to add for it to have its day (0 when the trip has a day to spare).
+ */
+export function homeStopsFor(s: TripState): { id: string; name: string; add: number }[] {
+  if (s.vehicle === 'air' || (s.extra || []).length) return [];
+  const m = mon(s), t = trip(s.corridor, s.origin, m), o = cityOr(s.origin), D = DST(s.corridor);
+  const towns = t.legs.slice(1).map(l => l.a).filter(n => NODES[n]).map(n => NODES[n]);
+  if (!towns.length) return [];
+  return DESTS.filter(d => !d.id.startsWith('city:') && d.id !== s.corridor && d.hub === undefined && !DST(d.id).generic)
+    .map(d => { const x = DST(d.id), near = towns.map((p, i) => ({ i, km: hav(x.lat, x.lon, p[0], p[1]) })).sort((a, b) => a.km - b.km)[0]; return { d: x, near }; })
+    .filter(({ d, near }) => near.km <= 15 && hav(d.lat, d.lon, o.lat, o.lon) > 25 && hav(d.lat, d.lon, D.lat, D.lon) > 25)
+    .sort((a, b) => b.near.i - a.near.i || a.near.km - b.near.km).slice(0, 3)
+    .map(({ d }) => { const L = circuit({ ...s, homeStop: d.id }); return { id: d.id, name: d.name, add: L ? Math.max(0, L.legDays + 1 - s.days) : 1 }; })
+    .filter(x => s.days + x.add <= 14);
 }

@@ -216,6 +216,20 @@ export function DayPage({ v }: { v: View }) {
           {d.stay.source && <div style={css('font-size:10px;font-weight:600;color:var(--mute)')}>{t('Places: {source}. Prices on Booking.com.', { source: d.stay.source })}</div>}
         </div>
       )}
+        {/* On a day at the destination: head back a day early, to spend it in a place on the way home (or be home sooner). */}
+        {d.kind === 'explore' && v.homeStop && !v.homeStop.current && (v.homeStop.options.length > 0 || v.homeStop.early) && (
+          <div style={css('margin-top:16px;padding:14px;border-radius:20px;background:var(--card);border:1px solid var(--line)')}>
+            <div style={css('display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800')}><i className="ph-fill ph-arrow-u-up-left" style={css('font-size:19px;color:var(--g)')} />{t('Head back early?')}</div>
+            <div style={css('display:flex;flex-direction:column;gap:8px;margin-top:10px')}>
+              {[...v.homeStop.options, ...(v.homeStop.early ? [{ key: 'early', ...v.homeStop.early }] : [])].map(o => (
+                <button key={o.key} onClick={o.apply} style={css('display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:14px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);text-align:left;cursor:pointer;font:inherit')}>
+                  <span style={css('flex:1;min-width:0')}><span style={css('display:block;font-size:13px;font-weight:800;line-height:1.3')}>{o.title}</span><span style={css('display:block;font-size:12px;font-weight:600;color:var(--mute);margin-top:2px;line-height:1.4')}>{o.sub}</span></span>
+                  <i className="ph-bold ph-caret-right" style={css('color:var(--mute);flex:none')} />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {p.next && <button onClick={p.next} style={css('margin-top:16px;width:100%;height:52px;border-radius:18px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}>{t('Next: Day {n}', { n: p.i + 2 })}<i className="ph-bold ph-arrow-right" /></button>}
       </div>
     </div>

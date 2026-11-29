@@ -54,6 +54,9 @@
 .ph-fill.ph-arrow-square-out:before {
   content: "\e5de";
 }
+.ph-fill.ph-arrow-u-up-left:before {
+  content: "\e08a";
+}
 .ph-fill.ph-arrow-up-right:before {
   content: "\e092";
 }
@@ -558,6 +561,9 @@
 }
 .ph-bold.ph-arrow-square-out:before {
   content: "\e5de";
+}
+.ph-bold.ph-arrow-u-up-left:before {
+  content: "\e08a";
 }
 .ph-bold.ph-arrow-up-right:before {
   content: "\e092";
@@ -1102,6 +1108,14 @@
 }
 .ph-duotone.ph-arrow-square-out:after {
   content: "\e5df";
+  margin-left: -1em;
+}
+.ph-duotone.ph-arrow-u-up-left:before {
+  content: "\e08a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-arrow-u-up-left:after {
+  content: "\e08b";
   margin-left: -1em;
 }
 .ph-duotone.ph-arrow-up-right:before {

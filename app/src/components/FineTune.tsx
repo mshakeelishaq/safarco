@@ -45,6 +45,9 @@ export function FineTune({ v, api, road, places, ideas }: { v: View; api: Api; r
       {s.days > 1 && <button onClick={() => set({ sheet: 'lessdays', lessTo: s.days - 1 })} style={css(small)}><i className="ph-bold ph-minus" />{t('Fewer days')}</button>}
     </div> });
   if (places) rows.push({ key: 'places', icon: 'ph-map-pin-plus', title: t('Places'), value: v.c.to, body: places });
+  if (v.homeStop) rows.push({ key: 'home', icon: 'ph-arrow-u-up-left', title: t('A day on the way home'), value: v.homeStop.current || t('None'), body: v.homeStop.current
+    ? <button onClick={v.homeStop.remove} style={css(small)}><i className="ph-bold ph-x" />{t('Remove {place}', { place: v.homeStop.current })}</button>
+    : <div style={css('display:flex;flex-direction:column;gap:6px')}>{v.homeStop.options.map(o => <button key={o.key} onClick={o.apply} style={css('display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);text-align:left;cursor:pointer;font:inherit')}><span style={css('font-size:13px;font-weight:800')}>{o.title}</span><span style={css('font-size:12px;font-weight:600;color:var(--mute)')}>{o.sub}</span></button>)}</div> });
   if (plan.hasDep) {
     const cur = plan.depChips.find(p => p.key === String(s.depart ?? null));
     rows.push({ key: 'dep', icon: 'ph-clock', title: t('Leave at'), value: cur ? cur.label : t('Auto · each day'), body: <>

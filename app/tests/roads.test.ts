@@ -156,3 +156,26 @@ describe('the relaxed offer uses spare days first', () => {
     expect(v.relax!.cta).toBe('Add 1 day');
   });
 });
+
+describe('a day on the way home', () => {
+  const base = (dest: string, days: number): TripState => ({ ...s('Lahore', dest), days, startDate: '2026-12-20' });
+  it('Kel: back in Muzaffarabad on day 3 and a day there, in the same 5 days', async () => {
+    const { homeStopsFor } = await import('../src/engine/engine');
+    const st = base('neelum', 5);
+    expect(homeStopsFor(st).map(x => x.id)).toEqual(['muzaffarabad', 'murree', 'islamabad']);
+    expect(homeStopsFor(st)[0].add).toBe(0);
+    expect(buildPlan({ ...st, homeStop: 'muzaffarabad' }).days.map(d => d.title)).toEqual(
+      ['Lahore → Muzaffarabad', 'Muzaffarabad → Kel, Neelum', 'Kel, Neelum → Muzaffarabad', 'Explore Muzaffarabad', 'Muzaffarabad → Lahore']);
+  });
+  it('works on other roads too, and not for places reached by jeep and on foot', async () => {
+    const { homeStopsFor } = await import('../src/engine/engine');
+    expect(homeStopsFor({ ...s('Lahore', 'naran'), days: 5 }).map(x => x.id)).toContain('abbottabad');
+    expect(homeStopsFor({ ...s('Lahore', 'kalam'), days: 5 }).map(x => x.id)).toContain('mingora');
+    expect(homeStopsFor({ ...s('Lahore', 'hunza'), days: 7 }).map(x => x.id)).not.toContain('fairy');
+    expect(homeStopsFor({ ...s('Lahore', 'naran'), days: 3 })[0].add).toBe(1);
+  });
+  it('a choice left over from another trip is ignored', () => {
+    const p = buildPlan({ ...s('Lahore', 'naran'), days: 4, homeStop: 'muzaffarabad' });
+    expect(p.days.some(d => /Muzaffarabad/.test(d.title))).toBe(false);
+  });
+});

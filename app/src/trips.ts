@@ -9,10 +9,10 @@ const DEST_IDS = new Set(DESTS.map(d => d.id));
 
 /** The parts of the app state that describe a trip. */
 export type TripData = Pick<TripState, 'origin' | 'mode' | 'dest' | 'corridor' | 'startDate' | 'days' | 'depart' | 'vehicle' | 'tier' | 'adults' | 'kids' | 'elders' | 'groupSize' | 'rooms' | 'cap'>
-  & { places?: { n: string; p: string; lat: number; lon: number }[]; have?: TripState['have']; wish?: TripState['wish']; extra?: string[]; capOn?: boolean; overnight?: string | null; roomCount?: number | null; sleepAt?: string[]; breaks?: string[]; comfort?: boolean; dayTrips?: string[]; abroad?: boolean; airAuto?: boolean; roadPick?: TripState['roadPick']; rest?: Record<string, number>; nightRate?: number | null; rateOwn?: boolean; edits?: PlanEdits };
+  & { places?: { n: string; p: string; lat: number; lon: number }[]; have?: TripState['have']; wish?: TripState['wish']; extra?: string[]; homeStop?: string | null; capOn?: boolean; overnight?: string | null; roomCount?: number | null; sleepAt?: string[]; breaks?: string[]; comfort?: boolean; dayTrips?: string[]; abroad?: boolean; airAuto?: boolean; roadPick?: TripState['roadPick']; rest?: Record<string, number>; nightRate?: number | null; rateOwn?: boolean; edits?: PlanEdits };
 export interface SavedTrip { id: string; name: string; data: TripData; savedAt: string; cloudId?: string }
 
-const KEYS: Exclude<keyof TripData, 'places'>[] = ['origin', 'mode', 'dest', 'corridor', 'startDate', 'days', 'depart', 'vehicle', 'tier', 'adults', 'kids', 'elders', 'groupSize', 'rooms', 'cap', 'capOn', 'overnight', 'roomCount', 'sleepAt', 'breaks', 'comfort', 'dayTrips', 'abroad', 'airAuto', 'roadPick', 'rest', 'nightRate', 'rateOwn', 'have', 'wish', 'extra', 'edits'];
+const KEYS: Exclude<keyof TripData, 'places'>[] = ['origin', 'mode', 'dest', 'corridor', 'startDate', 'days', 'depart', 'vehicle', 'tier', 'adults', 'kids', 'elders', 'groupSize', 'rooms', 'cap', 'capOn', 'overnight', 'roomCount', 'sleepAt', 'breaks', 'comfort', 'dayTrips', 'abroad', 'airAuto', 'roadPick', 'rest', 'nightRate', 'rateOwn', 'have', 'wish', 'extra', 'homeStop', 'edits'];
 /** A road choice from storage or a link: where it's for, and up to 3 road names to keep off. */
 const cleanPick = (v: unknown): TripState['roadPick'] => {
   const p = v as { at?: unknown; avoid?: unknown } | null;
@@ -79,7 +79,8 @@ export function cleanTrip(raw: unknown): TripData | null {
     dayTrips: (Array.isArray(r.dayTrips) ? r.dayTrips : []).filter((k: unknown): k is string => typeof k === 'string' && DEST_IDS.has(k)).slice(0, 3),
     roomCount: typeof r.roomCount === 'number' && r.roomCount >= 1 ? Math.min(20, Math.round(r.roomCount)) : null,
     overnight: typeof r.overnight === 'string' && DEST_IDS.has(r.overnight) ? r.overnight : null,
-    extra: (Array.isArray(r.extra) ? r.extra : []).filter((k: unknown): k is string => typeof k === 'string' && DEST_IDS.has(k) && k !== corridor).slice(0, 3), edits: cleanEdits(r.edits)
+    extra: (Array.isArray(r.extra) ? r.extra : []).filter((k: unknown): k is string => typeof k === 'string' && DEST_IDS.has(k) && k !== corridor).slice(0, 3),
+    ...(typeof r.homeStop === 'string' && DEST_IDS.has(r.homeStop) && r.homeStop !== corridor ? { homeStop: r.homeStop } : {}), edits: cleanEdits(r.edits)
   };
 }
 

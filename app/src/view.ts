@@ -5,7 +5,7 @@ import { P as PR, pumpPrice, PUMP_EXTRA, HIDE_SPOTS, SECURITY_AREAS, riskOf, HAV
 import { FOOD } from './engine/food';
 import { dismissInstall, offerInstallNow, startInstall, wasDismissed } from './install';
 import { foodTipsFor } from './foodtips';
-import { drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache } from './engine/engine';
+import { homeStopsFor, drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache } from './engine/engine';
 import { clock, dayLabel, dur, fmt, fmtN, inM, isoAdd, isoOf, isoOff, kShort, mapsQ, mon } from './engine/format';
 /** A driving day this long (hours at the wheel) makes the trip tight: the plan offers a night on the way. */
 const TIGHT_H = 8;
@@ -916,6 +916,18 @@ export function buildView(s: AppState, api: Api) {
   };
 
   // ---- "Which day should go?": a rest day, a free day, a little less sightseeing, a long drive, or a place ----
+  // ---- A day on the way home: leave the destination a day earlier and spend it in a place the road passes ----
+  const homeStop = view.isAir ? null : (() => {
+    const cur = s.homeStop ? DST(s.homeStop) : null;
+    const options = cur ? [] : homeStopsFor(s).map(x => ({ key: x.id, title: t('A day in {place} on the way home', { place: x.name }),
+      sub: x.add === 0 ? t('Leave {dest} a day earlier. Still {days} days.', { dest: DST(s.corridor).name, days: s.days }) : x.add === 1 ? t('1 more day: a {days}-day trip.', { days: s.days + 1 }) : t('{n} more days: a {days}-day trip.', { n: x.add, days: s.days + x.add }),
+      apply: () => set({ homeStop: x.id, days: s.days + x.add, daysSet: true, dayOpen: null, building: Date.now(), tab: 'home', toast: t('A day in {place} on the way home.', { place: x.name }) }) }));
+    const exploreDays = view.plan.days.filter(d => d.kind === 'explore').length;
+    if (!cur && !options.length) return null;
+    return { current: cur ? cur.name : null, remove: () => set({ homeStop: null, dayOpen: null, toast: t('{place} is off the way home.', { place: cur ? cur.name : '' }) }), options,
+      early: exploreDays > 1 && !cur ? { title: t('Come home a day early'), sub: t('One day less in {dest}: a {days}-day trip.', { dest: DST(s.corridor).name, days: s.days - 1 }), apply: () => set({ days: s.days - 1, daysSet: true, dayOpen: null, toast: t('One day less.') }) } : null };
+  })();
+
   // ---- A tight trip: long driving days. Offer the relaxed version (a night on the way, a day more each) ----
   const relax = (() => {
     if (view.isAir) return null;
@@ -1016,6 +1028,6 @@ export function buildView(s: AppState, api: Api) {
       share: api.shareCard
     };
   })();
-  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax };
+  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop };
 }
 export type View = ReturnType<typeof buildView>;

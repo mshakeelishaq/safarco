@@ -287,7 +287,7 @@ export function App() {
       await navigator.clipboard.writeText(url); set({ toast: tx('Link copied. Paste it in WhatsApp or anywhere.') });
     } catch (e) { if ((e as Error)?.name !== 'AbortError') set({ toast: tx('Couldn’t share. Try again.') }); }
   };
-  const openTrip = (t: SavedTrip) => set({ ...t.data, savedId: t.id, chosen: t.data.corridor, screen: 'app', tab: 'home', sheet: 'none', settings: false, pickId: null, toast: tx('Opened “{name}”', { name: t.name }) });
+  const openTrip = (t: SavedTrip) => set({ homeStop: null, ...t.data, savedId: t.id, chosen: t.data.corridor, screen: 'app', tab: 'home', sheet: 'none', settings: false, pickId: null, toast: tx('Opened “{name}”', { name: t.name }) });
   const deleteTrip = (t: SavedTrip) => {
     deleteLocal(t.id); setTrips(localTrips());
     if (t.cloudId && user) cloudDelete(t.cloudId).catch(() => set({ toast: tx('Deleted here; couldn’t reach your account.') }));
@@ -361,7 +361,7 @@ export function App() {
     const next = DST(id).name, cur = DST(st.corridor).name, done = { sheet: 'none' as const, destPick: null, dq: '', settings: false, building: Date.now(), tab: 'home' as const, dayOpen: null };
     if (how === 'add') { set({ ...done, extra: [...(st.extra || []), id].slice(-3), toast: tx('{next} is added to your trip.', { next }) }); return; }
     // What belonged to the old place starts fresh; dates, people, car, hotels and budget stay.
-    const fresh = { ...done, dest: id, corridor: id, chosen: id, mode: 'know' as const, pickId: null, extra: [], breaks: [], roadPick: null, sleepAt: [], dayTrips: [], overnight: null, edits: { key: '', picks: [], drops: [] } };
+    const fresh = { ...done, dest: id, corridor: id, chosen: id, mode: 'know' as const, pickId: null, extra: [], homeStop: null, breaks: [], roadPick: null, sleepAt: [], dayTrips: [], overnight: null, edits: { key: '', picks: [], drops: [] } };
     if (how === 'new') {
       const old = st.savedId ? trips.find(x => x.id === st.savedId) : undefined;
       const keep: SavedTrip = { id: old?.id || newId(), name: old?.name || defaultName(tripData(st)), data: tripData(st), savedAt: new Date().toISOString(), cloudId: old?.cloudId };
