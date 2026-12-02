@@ -1,7 +1,7 @@
 // Everything the screens display, derived from app state. Ported from the
 // design's renderVals(); the screens in components/ read from this.
 import { CLOSED_NOTES } from './content';
-import { P as PR, pumpPrice, PUMP_EXTRA, HIDE_SPOTS, SECURITY_AREAS, riskOf, HAVE_VEHICLE, EDGES, MODES, MON, MONTH_FULL, NODES, NODE_INFO, POPULAR, POP_DEST, SUGGEST_POOL, SUNRISE, SUNSET, TIERS, TIER_G, VEH, CAT, CAT2, GRADS, DESTS, STOP_KIND, type VehicleId } from './engine/data';
+import { P as PR, pumpPrice, PUMP_EXTRA, HIDE_SPOTS, SECURITY_AREAS, riskOf, HAVE_VEHICLE, EDGES, MODES, MON, MONTH_FULL, NODES, NODE_INFO, POPULAR, POP_DEST, SUGGEST_POOL, SUNRISE, SUNSET, TIERS, TIER_G, VEH, CAT, CAT2, GRADS, DESTS, STOP_KIND, PLACE_INFO, type VehicleId } from './engine/data';
 import { FOOD } from './engine/food';
 import { dismissInstall, offerInstallNow, startInstall, wasDismissed } from './install';
 import { foodTipsFor } from './foodtips';
@@ -51,6 +51,13 @@ export interface Api {
   changeDest?: (how: 'new' | 'switch' | 'add') => void;
 }
 
+
+/** Directions to a place in Google Maps: its own spot when SafarCo knows it, else a search by name and town. */
+function directionsTo(name: string, town: string) {
+  const k = Object.keys(PLACE_INFO).find(x => x.endsWith('|' + name)), p = k ? PLACE_INFO[k] : null;
+  const dest = p && p.lat != null && p.lon != null ? `${p.lat},${p.lon}` : encodeURIComponent(`${name}, ${town}, Pakistan`);
+  return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=${p?.access === 'walk' ? 'walking' : 'driving'}`;
+}
 
 export function buildView(s: AppState, api: Api) {
   const { set } = api;
@@ -707,7 +714,9 @@ export function buildView(s: AppState, api: Api) {
           const options = [...mine, ...picks.filter(h => !mine.some(m => m.name.toLowerCase() === h.name.toLowerCase())).slice(0, Math.max(2, 4 - mine.length))
             .map(h => ({ ...h, key: h.name, trusted: false, wa: '', tel: '', rating: null, review: null, checkUrl: check(`${h.name}, ${st.town}`, night, 1), mapUrl: mapsQ(`${h.name}, ${st.town}`) }))];
           return { ...st, range: t('Suggested rate: {tier} · {range} ({usd}) a night', { tier: t(TIERS[s.tier].label), range: nr.text, usd: nr.usd }), href: check(st.town, night, 1), options, loading: live.loading && !picks.length, source: live.list.length ? 'OpenStreetMap, via Geoapify' : '' };
-        })(), stops: edited[i].stops.map(x => ({ ...x, icon: STOP_KIND[x.kind][0], color: STOP_KIND[x.kind][1], remove: x.removable ? () => removeStop(i, x) : null })),
+        })(), stops: edited[i].stops.map(x => ({ ...x, icon: STOP_KIND[x.kind][0], color: STOP_KIND[x.kind][1], remove: x.removable ? () => removeStop(i, x) : null,
+          // Places and viewpoints: directions in Google Maps (the Google Maps app on a phone).
+          ...(!x.href && (x.kind === 'pin' || x.kind === 'view') ? { href: directionsTo(x.label, d.dest ? DST(d.dest).town : (d.stay?.town || D.town)), nav: true } : {}) })),
           places: edited[i].places, savedMin: edited[i].saved, suggest: suggestFor(d, i),
           // What to eat here: the guide's dishes, then places travellers suggested (approved by the admin).
           food: d.dest ? (() => { const F = DST(d.dest!); return { title: t('What to eat in {place}', { place: F.name }),
