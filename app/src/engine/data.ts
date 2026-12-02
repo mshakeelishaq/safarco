@@ -45,7 +45,7 @@ export interface DestInput {
 /** Months a to b inclusive, wrapping past December. */
 export const R = (a: number, b: number): number[] => { const o: number[] = []; for (let m = a; ; m = m % 12 + 1) { o.push(m); if (m === b) break; } return o; };
 
-export const PETROL: number = 310;
+export const PETROL: number = 312;
 /** Trip styles for travellers with their own vehicle: only that vehicle, at each kind of stay. */
 export const OWN_CONFIGS: Record<Exclude<Have, 'any'>, TripConfig[]> = {
   car: [{ id: 'value', name: 'Budget drive', vehicle: 'sedan', tier: 'backpacker' }, { id: 'std', name: 'Standard', vehicle: 'sedan', tier: 'standard' }, { id: 'carp', name: 'Premium', vehicle: 'sedan', tier: 'premium' }],
