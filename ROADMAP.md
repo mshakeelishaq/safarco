@@ -15,7 +15,7 @@ What it means for SafarCo:
 
 **Built (3 Dec 2026):** for visitors from abroad, the plan's "Your flights" setting adds days in the arrival city first (up to 5) and a "Fly home from" choice (Islamabad, Lahore or Karachi). The trip moves on to that airport by road (Lahore and Islamabad) or by air (Karachi).
 
-**Still to do:** any two areas for travellers already in Pakistan (e.g. Lahore, then Hunza, from Karachi), and city days for cities other than the three airports.
+**Built (3 Dec 2026):** from home too. "Places" now offers big cities on the way (Lahore, Islamabad, Multan…), so Karachi → 2 days in Lahore → Hunza is one tap.
 
 ## Planned
 - "Navigate in Google Maps" on every stop where it's missing.

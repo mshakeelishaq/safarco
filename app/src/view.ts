@@ -53,6 +53,9 @@ export interface Api {
 
 
 /** Directions to a place in Google Maps: its own spot when SafarCo knows it, else a search by name and town. */
+/** Big cities worth a stop on the way north or south: offered as places to add however far from the destination. */
+const WAY_CITIES = ['lahore', 'islamabad', 'karachi', 'multan', 'peshawar', 'hyderabad', 'sukkur', 'bahawalpur', 'taxila'];
+
 function directionsTo(name: string, town: string) {
   const k = Object.keys(PLACE_INFO).find(x => x.endsWith('|' + name)), p = k ? PLACE_INFO[k] : null;
   const dest = p && p.lat != null && p.lon != null ? `${p.lat},${p.lon}` : encodeURIComponent(`${name}, ${town}, Pakistan`);
@@ -471,9 +474,17 @@ export function buildView(s: AppState, api: Api) {
   const tripPlaces = (() => {
     const chosen = [s.corridor, ...(s.extra || [])], from = DST(s.corridor), wished = new Set(W ? wishPlaces(W.id).map(p => p.id) : []);
     const options = (s.extra || []).length >= 3 || s.vehicle === 'air' || from.generic ? [] : DESTS.filter(d => !chosen.includes(d.id) && d.name !== s.origin)
-      .map(d => ({ d, km: tripFrom(d.id, { n: '@' + s.corridor, lat: from.lat, lon: from.lon }, M).km })).filter(x => x.km <= 450)
-      .sort((a, b) => (+wished.has(b.d.id) - +wished.has(a.d.id)) || a.km - b.km).slice(0, 8)
-      .map(x => ({ key: x.d.id, name: x.d.name, sub: t('{km} km from {place}', { km: fmtN(x.km), place: from.name }), wish: wished.has(x.d.id), onClick: () => {
+      .map(d => {
+        const km = tripFrom(d.id, { n: '@' + s.corridor, lat: from.lat, lon: from.lon }, M).km;
+        // On the way: a place the road from home passes close to (e.g. Lahore on the way from Karachi to Hunza), however far from the destination.
+        const direct = s.origin ? trip(s.corridor, s.origin, M).km : 0, detour = !s.origin || !WAY_CITIES.includes(d.id) ? 1e9 : trip(d.id, s.origin, M).km + km - direct;
+        return { d, km, detour, way: km > 450 && km < direct && detour <= Math.max(150, direct * 0.2) };
+      }).filter(x => x.km <= 450 || x.way)
+      .sort((a, b) => (+wished.has(b.d.id) - +wished.has(a.d.id)) || a.km - b.km);
+    // Nearby places first, then up to 3 big cities on the way (Lahore on the way from Karachi to Hunza).
+    const near = options.filter(x => !x.way).slice(0, 8 - Math.min(3, options.filter(x => x.way).length)), way = options.filter(x => x.way).sort((a, b) => WAY_CITIES.indexOf(a.d.id) - WAY_CITIES.indexOf(b.d.id)).slice(0, 3);
+    const shown = [...near, ...way]
+      .map(x => ({ key: x.d.id, name: x.d.name, sub: x.way ? t('On the way from {place}', { place: s.origin || '' }) : t('{km} km from {place}', { km: fmtN(x.km), place: from.name }), wish: wished.has(x.d.id), onClick: () => {
         // Fits in the days? Added straight away. Otherwise ask: more days, or add it anyway.
         const c2 = circuit({ ...s, extra: [...(s.extra || []), x.d.id] });
         if (!c2 || c2.minDays <= s.days || s.screen !== 'app') set({ extra: [...(s.extra || []), x.d.id].slice(0, 3), pickId: null });
@@ -481,7 +492,7 @@ export function buildView(s: AppState, api: Api) {
       } }));
     return {
       list: (L ? L.order : [s.corridor]).map(k => ({ key: k, name: DST(k).name, main: k === s.corridor, remove: k === s.corridor ? null : () => set({ extra: (s.extra || []).filter(x => x !== k), pickId: null }) })),
-      options, note: L ? t('SafarCo’s order: {order}, then home. Needs at least {n} days.', { order: stopNames.join(' → '), n: L.minDays }) : '',
+      options: shown, note: L ? t('SafarCo’s order: {order}, then home. Needs at least {n} days.', { order: stopNames.join(' → '), n: L.minDays }) : '',
       air: s.vehicle === 'air'
     };
   })();

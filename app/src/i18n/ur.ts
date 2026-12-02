@@ -2486,4 +2486,5 @@ export const UR: Record<string, string> = {
   "Flying home from {city}: the trip goes on from there.": "Wapsi ki flight {city} se: safar wahan se aage chalta hai.",
   "Fly into {city}, home from {out}": "{city} mein aamad, wapsi {out} se",
   "Directions": "Rasta dekhein",
+  "On the way from {place}": "{place} se raste mein",
 };

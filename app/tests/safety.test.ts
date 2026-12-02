@@ -71,3 +71,13 @@ describe('from abroad: days in the city first, fly home from another airport', (
     expect(buildPlan({ ...base, flyOut: 'Lahore' } as any).days.map(d => d.title)).toEqual(buildPlan(base as any).days.map(d => d.title));
   });
 });
+
+import { buildView, type Api } from '../src/view';
+describe('two areas from home', () => {
+  it('offers big cities on the way, not the wrong way', () => {
+    const api = { set: () => {}, later: () => {} } as unknown as Api;
+    const way = (origin: string, d: string) => (buildView({ ...initialState(), origin, mode: 'know', dest: d, corridor: d, screen: 'app', days: 10, startDate: '2027-05-10' } as any, api) as any).tripPlaces.options.filter((x: any) => /way/.test(x.sub)).map((x: any) => x.name);
+    expect(way('Karachi', 'hunza')).toContain('Lahore');
+    expect(way('Multan', 'skardu')).not.toContain('Bahawalpur & Cholistan');
+  });
+});
