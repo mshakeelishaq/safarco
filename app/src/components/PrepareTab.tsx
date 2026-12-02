@@ -35,6 +35,15 @@ export function PrepareTab({ v, api }: { v: View; api: Api }) {
           </div> : <div style={css('font-size:13px;font-weight:600;color:var(--ink2)')}>{t('No warnings for your dates so far. Check again the day before you leave.')}</div>}
         </Fold>
 
+        {v.snow && (
+          <Fold icon="ph-snowflake" iconColor="#3B8DFF" title={t('Driving in snow')} summary={t('{n} tips', { n: v.snow.tips.length })}>
+            <div style={css('display:flex;flex-direction:column;gap:10px')}>
+              {v.snow.tips.map(x => <div key={x.icon} style={css('display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:600;color:var(--ink2);line-height:1.45')}><i className={`ph-fill ${x.icon}`} style={css(`font-size:18px;flex:none;margin-top:1px;color:${x.icon === 'ph-warning' ? 'var(--cor)' : '#3B8DFF'}`)} /><span>{x.text}</span></div>)}
+            </div>
+            <button onClick={v.snow.apply} style={css('margin-top:12px;width:100%;min-height:44px;border-radius:14px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:13px;font-weight:800;cursor:pointer')}>{t('Or hire a 4x4 with a local driver')}</button>
+          </Fold>
+        )}
+
         {v.wx.passes.length > 0 && (
           <Fold icon="ph-mountains" title={t('Mountain passes')} summary={glance.passWarn ? (glance.passWarn > 1 ? t('{n} warnings', { n: glance.passWarn }) : t('1 warning')) : t('{n} on route', { n: v.wx.passes.length })} summaryColor={glance.passWarn ? 'var(--cor)' : undefined}>
             <div style={css('display:flex;flex-direction:column;gap:12px')}>

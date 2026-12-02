@@ -257,6 +257,18 @@ export function TripTab({ v, api }: { v: View; api: Api }) {
             <h2 style={css('margin:0;font-size:16px;font-weight:800')}>{t('Your route, day by day')}</h2>
             <div style={css('font-size:12px;color:var(--mute);font-weight:600;margin-top:4px;line-height:1.45')}>{plan.via}</div>
           </div>
+          {/* Snow on the mountain roads in your own car: a 4x4 with a local driver is one tap away. */}
+          {v.snow && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.12);border:1px solid rgba(91,184,245,.45)')}>
+            <i className="ph-fill ph-snowflake" style={css('font-size:22px;color:#3B8DFF;flex:none')} />
+            <div style={css('flex:1;min-width:180px')}>
+              <div style={css('font-size:13px;font-weight:800;line-height:1.35')}>{v.snow.title}</div>
+              <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:2px;line-height:1.45')}>{v.snow.text}</div>
+            </div>
+            <div style={css('display:flex;gap:8px;flex-wrap:wrap')}>
+              <button onClick={v.snow.apply} style={css('flex:none;min-height:38px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;cursor:pointer')}>{v.snow.cta}</button>
+              <button onClick={() => api.set({ tab: 'prepare' })} style={css('flex:none;min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer')}>{t('Driving yourself? Snow tips')}</button>
+            </div>
+          </div>}
           {/* Planned the way people drive (long days); the relaxed version is one tap away. */}
           {v.relax && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.4)')}>
             <i className="ph-fill ph-steering-wheel" style={css('font-size:20px;color:var(--amb2);flex:none')} />

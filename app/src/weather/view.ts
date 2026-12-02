@@ -112,7 +112,7 @@ export function weatherView(s: TripState, plan: Plan, points: RoutePoint[], w: W
   const anyFc = !!w.fcStart, loading = points.some(p => !strips.get(p.day)?.samples.length) || [...strips.values()].some(st => st.loading);
   return {
     strips, mapPts, passes, destDays: destKnown, destLoading: !destKnown.length,
-    aq: { ...aq, note: aqNote }, depart, pack,
+    aq: { ...aq, note: aqNote }, depart, pack, snowy,
     note: anyFc ? (w.needTypical ? t('Hourly forecast where it reaches (until {date}); typical weather for later days.', { date: dayLabel(isoAdd(15), 0) }) : t('Hourly forecast from Open-Meteo. Most reliable 3–5 days ahead.')) : t('Your dates are more than 16 days away, so this shows what the last 5 years were like on the same dates. The hourly forecast appears 16 days before you travel.'),
     /** True when every day is typical weather (no forecast yet); use this rather than matching the note text. */
     typicalOnly: !anyFc,

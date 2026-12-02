@@ -957,6 +957,23 @@ export function buildView(s: AppState, api: Api) {
     };
   })();
 
+  // ---- Snow on mountain roads in your own car: suggest a 4x4 with a local driver, and how to drive if you still go ----
+  const snow = view.isAir || !view.wx.snowy || !(c.mtnKm > 0) || !['sedan', 'suv', 'bike'].includes(s.vehicle) ? null : {
+    title: t('Snow likely on your mountain roads'),
+    text: t('Snow and ice are hard for drivers who don’t drive them every winter. Many travellers hire a 4x4 with a local driver, or park and take a local jeep for the snowy part.'),
+    cta: t('Hire a 4x4 with driver'),
+    apply: () => set({ vehicle: 'rent4x4', toast: t('Changed to a hired 4x4 with driver. You can change it back in the trip settings.') }),
+    tips: [
+      ['ph-snowflake', t('Carry snow chains and practise fitting them once before you go. Shops in the last towns before the snow sell or rent them.')],
+      ['ph-sun-horizon', t('Drive in daylight only. Roads freeze after sunset, so be at your hotel before dark.')],
+      ['ph-phone-call', t('Check the road before you leave: Motorway Police 130 and local police. If a road is closed or heavy snow is forecast, wait a day.')],
+      ['ph-car-profile', t('Low gear, slow and steady. No sudden braking or turning, keep a long gap, and don’t stop on slopes or bends.')],
+      ['ph-gas-pump', t('Full tank, warm clothes, blankets, water, food, a torch and a charged power bank in the car.')],
+      ['ph-warning', t('Stuck in snow? Stay with the car, keep the exhaust pipe clear of snow, and run the engine only 10 minutes an hour with a window slightly open. Fumes in a closed car can kill.')],
+      ['ph-first-aid', t('In trouble, call Rescue 1122 or Motorway Police 130.')]
+    ].map(([icon, text]) => ({ icon, text }))
+  };
+
   const lessDays = s.sheet === 'lessdays' && s.days > 1 ? (() => {
     const days = s.days - 1, places = L ? L.order : [s.corridor], items: { key: string; icon: string; title: string; sub: string; apply: () => void }[] = [];
     // Going down by more than one day: each choice takes one out, and the sheet asks again until the trip is that long.
@@ -1034,6 +1051,6 @@ export function buildView(s: AppState, api: Api) {
       share: api.shareCard
     };
   })();
-  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop };
+  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop, snow };
 }
 export type View = ReturnType<typeof buildView>;
