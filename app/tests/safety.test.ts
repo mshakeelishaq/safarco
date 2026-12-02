@@ -81,3 +81,16 @@ describe('two areas from home', () => {
     expect(way('Multan', 'skardu')).not.toContain('Bahawalpur & Cholistan');
   });
 });
+
+import { reminderEvents, reminderIcs, googleCalUrl } from '../src/reminders';
+describe('calendar reminders', () => {
+  const trip = { name: 'Hunza trip', dest: 'Hunza', startDate: '2027-05-10', days: 4, remote: true };
+  it('remind 3 days before, the night before, and each evening', () => {
+    const ev = reminderEvents(trip);
+    expect(ev.map(e => e.day)).toEqual(['2027-05-07', '2027-05-09', '2027-05-10', '2027-05-11', '2027-05-12', '2027-05-13']);
+    const ics = reminderIcs(trip);
+    expect(ics).toContain('DTSTART:20270509T200000');
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(6);
+    expect(googleCalUrl(trip)).toContain('dates=20270509T200000%2F20270509T201500');
+  });
+});

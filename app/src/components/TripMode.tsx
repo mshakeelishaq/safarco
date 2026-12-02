@@ -53,6 +53,16 @@ export function GetReadyCard({ v }: { v: View }) {
           ))}
         </div>
       ))}
+      <div style={css('margin-top:14px;padding:12px;border-radius:16px;background:var(--fill);border:1px solid var(--line2)')}>
+        <div style={css('display:flex;gap:10px;align-items:flex-start')}>
+          <i className="ph-fill ph-calendar-plus" style={css('font-size:20px;color:var(--g);flex:none;margin-top:1px')} />
+          <div style={css('flex:1;min-width:0')}><div style={css('font-size:14px;font-weight:800')}>{t('Reminders on your phone')}</div><div style={css('font-size:12px;font-weight:600;color:var(--ink2);line-height:1.45;margin-top:2px')}>{t('The night before you leave, and “arrived safely?” each evening. They’re added to your calendar, so they ring even with no signal.')}</div></div>
+        </div>
+        <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-top:10px')}>
+          <button onClick={g.calendar.file} style={css('flex:1;min-width:140px;min-height:40px;padding:0 12px;border-radius:12px;border:0;background:var(--cta);color:var(--onCta);font-size:12px;font-weight:800;cursor:pointer')}>{t('Add to my calendar')}</button>
+          <a href={g.calendar.google} target="_blank" rel="noopener" style={css('flex:1;min-width:140px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;text-decoration:none')}>{t('Google Calendar: the night before')}</a>
+        </div>
+      </div>
       <button onClick={g.unlock} style={css('margin-top:8px;min-height:32px;padding:0;border:0;background:none;color:var(--mute);font-size:12px;font-weight:700;cursor:pointer')}>{t('Unlock the plan')}</button>
     </section>
   );

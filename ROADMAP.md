@@ -18,7 +18,7 @@ What it means for SafarCo:
 **Built (3 Dec 2026):** from home too. "Places" now offers big cities on the way (Lahore, Islamabad, Multan…), so Karachi → 2 days in Lahore → Hunza is one tap.
 
 ## Planned
-- "Navigate in Google Maps" on every stop where it's missing.
-- Check a trip opens in airplane mode; installable-app checks.
-- Opt-in reminders: the day before you leave, the offline map, checking in with family.
+- Done: Directions on every place.
+- Done: opens in airplane mode from the first visit.
+- Reminders: done with calendar events (no server). Real push notifications later if needed (needs a server and keys).
 - Google Play release (waits for the SKTECH STUDIO Play account).

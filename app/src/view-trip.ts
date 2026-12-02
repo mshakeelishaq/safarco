@@ -15,6 +15,7 @@ import { t } from './i18n';
 import { offlineStale } from './offline';
 import { liveRoadKey } from './engine/engine';
 import { mon } from './engine/format';
+import { downloadIcs, googleCalUrl } from './reminders';
 import { MAX_CONTACTS, addContact, contacts, removeContact, sosSms, sosWa } from './sos';
 
 /** Expense categories, the same groups as the budget bar. */
@@ -75,7 +76,10 @@ export function tripMode(x: TripCtx) {
     countdown: toGo > 1 ? t('{n} days to go', { n: toGo }) : toGo === 1 ? t('Tomorrow!') : t('Today!'),
     done: tasks.filter(k => k.done).length, total: tasks.length, groups,
     lock: () => { upd(() => ({ locked: today })); set({ toast: t('Plan locked. Your countdown has started.'), ...(s.savedId ? {} : { sheet: 'save' as const }) }); },
-    unlock: () => upd(() => ({ locked: null }))
+    unlock: () => upd(() => ({ locked: null })),
+    // Reminders in the phone's calendar: the night before, the roads 3 days before, and "arrived safely?" each evening.
+    calendar: (() => { const r = { name: t('{place} trip', { place: x.dest.name }), dest: x.dest.name, startDate: s.startDate, days: days.length, remote: x.remote, follow: run.followId ? followLink(run.followId) : undefined };
+      return { file: () => { downloadIcs(r); set({ toast: t('Open the file to add the reminders to your calendar.') }); }, google: googleCalUrl(r) }; })()
   };
 
   // ---- During: today's day on the road -----------------------------------------------------
