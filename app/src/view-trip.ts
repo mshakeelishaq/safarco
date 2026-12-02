@@ -12,6 +12,9 @@ import { settle, splitUrl } from './split';
 import type { RoutePoint } from './weather/route';
 import type { AppState, Patch, PlanEdits } from './state';
 import { t } from './i18n';
+import { offlineStale } from './offline';
+import { liveRoadKey } from './engine/engine';
+import { mon } from './engine/format';
 import { MAX_CONTACTS, addContact, contacts, removeContact, sosSms, sosWa } from './sos';
 
 /** Expense categories, the same groups as the budget bar. */
@@ -26,7 +29,7 @@ type Day = { kind: string; title: string; num?: number; iso?: string; stops: Sto
 export interface TripCtx {
   s: AppState; set: (p: Patch) => void; days: Day[]; edits: PlanEdits;
   road: [number, number][] | null; points: RoutePoint[]; dest: { lat: number; lon: number; town: string; name: string };
-  planned: { key: string; val: number }[]; total: number; km: number; isAir: boolean; mtn: boolean;
+  planned: { key: string; val: number }[]; total: number; km: number; isAir: boolean; mtn: boolean; remote: boolean;
   packDone: number; packTotal: number; toggleOffline: () => void;
 }
 
@@ -52,13 +55,13 @@ export function tripMode(x: TripCtx) {
     ['sos', 7, t('Add emergency contacts'), t('Who gets your location if you need help')],
     ['roads', 3, t('Check road alerts and the weather for your dates'), t('In “Things to know” above')],
     ...(x.mtn ? [['cash', 3, t('Withdraw enough cash: ATMs are few in the mountains'), '']] : []),
-    ['offline', 1, t('Download the offline map'), ''],
-    ...(x.isAir ? [] : [['gmaps', 1, t('Save the area in Google Maps too, for directions with no signal'), t('In Google Maps: your profile, Offline maps, Select your own map')]]),
+    ...(x.remote ? [['offline', 1, t('Download the offline map'), t('Little signal on parts of this road')]] : []),
+    ...(x.isAir || !x.remote ? [] : [['gmaps', 1, t('Save the area in Google Maps too, for directions with no signal'), t('In Google Maps: your profile, Offline maps, Select your own map')]]),
     ['pack', 1, t('Pack your bags'), t('{done} of {total} ticked on the packing list', { done: x.packDone, total: x.packTotal })],
     ['family', 1, t('Share the trip with family'), ''],
     ...(own ? [['fuel', 1, t('Fill the tank the night before'), '']] : [])
   ] as [string, number, string, string][]).map(([k, before, text, sub]) => {
-    const due = before ? isoOff(s.startDate, -before) : '', auto = (k === 'offline' && s.offline === 'ready') || (k === 'pack' && x.packTotal > 0 && x.packDone === x.packTotal) || (k === 'sos' && contacts().length > 0);
+    const due = before ? isoOff(s.startDate, -before) : '', auto = (k === 'offline' && s.offline === 'ready' && !offlineStale(liveRoadKey(s.corridor, s.origin, mon(s)))) || (k === 'pack' && x.packTotal > 0 && x.packDone === x.packTotal) || (k === 'sos' && contacts().length > 0);
     const done = auto || run.ticks.includes(k);
     return { key: k, text, sub, done, auto, before, due, late: !done && !!due && today > due,
       toggle: auto ? null : () => upd(r => ({ ticks: toggle(r.ticks, k) })),

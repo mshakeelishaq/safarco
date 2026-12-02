@@ -36,7 +36,7 @@ import { DESTS, NODES } from './engine/data';
 import { CITY, DST, cityOr, nearestCity } from './engine/places';
 import { travellerPatch } from './traveller';
 import { css } from './lib/css';
-import { clearOffline, downloadOffline, savedOffline } from './offline';
+import { clearOffline, downloadOffline, offlineStale, savedOffline } from './offline';
 import { Scene } from './scene/Scene';
 import { initialState, type AppState, type Patch } from './state';
 import { buildView, type Api } from './view';
@@ -259,7 +259,9 @@ export function App() {
 
   const toggleOffline = useCallback(() => {
     const st = stRef.current;
-    if (st.offline === 'ready') { clearOffline().then(() => set({ offline: 'off', progress: 0, offlineMB: 0, offlineErr: '' })); return; }
+    const key = liveRoadKey(st.corridor, st.origin, mon(st));
+    // Saved for this route: the button clears it. Saved for an earlier route: replace it with this one.
+    if (st.offline === 'ready' && !offlineStale(key)) { clearOffline().then(() => set({ offline: 'off', progress: 0, offlineMB: 0, offlineErr: '' })); return; }
     if (st.offline === 'downloading') return;
     setRoutePick(st);
     const o = cityOr(st.origin), D = DST(st.corridor), via = roadVia(st.corridor, st.origin, mon(st)), r = LIVE.route[liveRoadKey(st.corridor, st.origin, mon(st))];
@@ -268,7 +270,7 @@ export function App() {
     const extra = [abs(routeUrl(o, D, via.pts, via.avoid)), ...allUrls(view.wPlan), abs(placesUrl('hotels', D.lat, D.lon)), abs(placesUrl('sights', D.lat, D.lon)), ...view.fuelPoints.map(p => abs(placesUrl('fuel', p.lat, p.lon)))];
     const ac = new AbortController(); dlAbort.current = ac;
     set({ offline: 'downloading', progress: 0, offlineMB: 0, offlineErr: '' });
-    downloadOffline(coords, extra, p => set({ progress: Math.round(p.done / Math.max(1, p.total) * 100), offlineMB: p.bytes / 1e6 }), ac.signal)
+    downloadOffline(coords, extra, p => set({ progress: Math.round(p.done / Math.max(1, p.total) * 100), offlineMB: p.bytes / 1e6 }), ac.signal, key)
       .then(m => set({ offline: 'ready', progress: 100, offlineMB: m.mb }))
       .catch(e => set({ offline: 'off', progress: 0, offlineErr: (e as Error).message || 'Download failed. Try again.' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps

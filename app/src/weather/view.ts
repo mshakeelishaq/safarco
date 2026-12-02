@@ -21,7 +21,8 @@ export const wxColor = (x: PointWx | null) => {
 
 const fmtT = (t: number | null | undefined) => t == null ? '–' : `${Math.round(t)}°`;
 
-export function weatherView(s: TripState, plan: Plan, points: RoutePoint[], w: WeatherPlan) {
+/** `remote`: long mountain roads where signal and ATMs run out (Naran and beyond, not Murree). */
+export function weatherView(s: TripState, plan: Plan, points: RoutePoint[], w: WeatherPlan, remote?: boolean) {
   const bike = s.vehicle === 'bike', D = DST(s.corridor);
   // Each day leaves at its own time.
   const depOf = (p: RoutePoint) => plan.days[p.day]?.track?.dep ?? plan.dep;
@@ -102,9 +103,10 @@ export function weatherView(s: TripState, plan: Plan, points: RoutePoint[], w: W
   if (s.elders) add('meds', t('BP and heart medicines, and any regular medicines'), t('Elders travelling at altitude'));
   if (s.kids && north) add('kids', t('Snacks and travel-sickness tablets for winding roads'), t('Kids on mountain roads'));
   if (aq.rows.some(r => r.bad) || smogSeason) add('mask', t('N95 masks'), smogSeason ? t('Smog season in Punjab') : t('Unhealthy air forecast'));
-  add('id', t('CNIC (and passport for foreign visitors)'), north ? t('Checkposts on northern roads') : t('Hotels ask for ID'));
-  add('power', t('Power bank and the offline map (Prepare tab)'), north ? t('Little signal past Chilas and in valleys') : t('For long drives'));
-  if (north) add('cash', t('Enough cash'), t('ATMs are few in the mountains'));
+  const far = remote ?? north;
+  add('id', t('CNIC (and passport for foreign visitors)'), far ? t('Checkposts on northern roads') : t('Hotels ask for ID'));
+  add('power', t('Power bank and the offline map (Prepare tab)'), far ? t('Little signal on mountain roads and in valleys') : t('For long drives'));
+  if (far) add('cash', t('Enough cash'), t('ATMs are few in the mountains'));
   add('firstaid', t('First-aid kit'), t('Always'));
 
   const anyFc = !!w.fcStart, loading = points.some(p => !strips.get(p.day)?.samples.length) || [...strips.values()].some(st => st.loading);

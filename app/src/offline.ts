@@ -48,7 +48,8 @@ async function styleUrls() {
 
 export interface OfflineProgress { done: number; total: number; bytes: number }
 
-export async function downloadOffline(coords: [number, number][], extra: string[], onProgress: (p: OfflineProgress) => void, signal: AbortSignal) {
+/** `key` names the route saved, so a changed trip can offer to save its new route. */
+export async function downloadOffline(coords: [number, number][], extra: string[], onProgress: (p: OfflineProgress) => void, signal: AbortSignal, key = '') {
   if (!('caches' in window)) throw new Error('This browser can’t save maps offline.');
   const cache = await caches.open(OFFLINE_CACHE);
   const { urls, tileTpls } = await styleUrls();
@@ -71,7 +72,7 @@ export async function downloadOffline(coords: [number, number][], extra: string[
   await Promise.all(Array.from({ length: 6 }, worker));
   if (signal.aborted) throw new Error('Cancelled');
   if (failed > all.length * 0.2) throw new Error('Too many map tiles failed to download. Check your connection and try again.');
-  const meta = { mb: p.bytes / 1e6, at: Date.now() };
+  const meta = { mb: p.bytes / 1e6, at: Date.now(), key };
   try { localStorage.setItem(META, JSON.stringify(meta)); } catch { /* storage blocked */ }
   return meta;
 }
@@ -81,6 +82,9 @@ export async function clearOffline() {
   if ('caches' in window) await caches.delete(OFFLINE_CACHE);
 }
 
-export function savedOffline(): { mb: number } | null {
+export function savedOffline(): { mb: number; key?: string } | null {
   try { const m = JSON.parse(localStorage.getItem(META) || 'null'); return m && typeof m.mb === 'number' ? m : null; } catch { return null; }
 }
+
+/** The map saved on this phone is for another route than this one. */
+export const offlineStale = (key: string) => { const k = savedOffline()?.key; return !!k && k !== key; };

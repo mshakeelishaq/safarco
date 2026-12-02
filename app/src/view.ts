@@ -24,7 +24,9 @@ import type { AppState, Patch } from './state';
 import { NO_EDITS } from './state';
 import { dropKey, editDay, planKey, type EditedStop } from './edits';
 import { THEMES } from './state';
-import { tilesAlong } from './offline';
+import { offlineStale, tilesAlong } from './offline';
+/** Mountain road (km) beyond which signal drops for long stretches: Naran and beyond yes, Murree no. */
+const REMOTE_KM = 100;
 import { cardPhoto, destPhoto, ownPhoto } from './photos';
 import { tripMode } from './view-trip';
 import { phaseOf } from './run';
@@ -85,11 +87,15 @@ export function buildView(s: AppState, api: Api) {
   const routeCoords: [number, number][] = !L && liveRoute && liveRoute.status === 'ok' ? liveRoute.data.coords
     : [cityOr(s.origin), ...c.legs.map(l => pointAt(l.b))].map(p => [p.lon, p.lat] as [number, number]);
   const estMB = Math.max(5, Math.round(tilesAlong(routeCoords).length * 2 * 0.035));
-  const off = s.offline === 'ready'
-    ? { ring: ringConic(100, 'var(--g)', '#19C2B8'), glow: 'rgba(46,229,157,.6)', icon: 'ph-shield-check', iconC: 'var(--g)', pct: t('Ready'), title: t('Survival Mode on'), sub: t('{region} route map · {mb} MB saved on this phone', { region: c.region, mb: mb(s.offlineMB) }), btnBg: 'var(--fill)', btnFg: 'var(--ink)', btnBorder: '1px solid var(--line2)', btnShadow: 'none', btnIcon: 'ph-trash', btnLabel: t('Clear cache') }
+  // A map saved for an earlier route: offer to save this one instead. Mountain roads lose signal; elsewhere it's optional.
+  const stale = s.offline === 'ready' && offlineStale(liveRoadKey(s.corridor, s.origin, mon(s))), mtnRoad = c.mtnKm >= REMOTE_KM;
+  const off = stale
+    ? { ring: ringConic(0, 'var(--sky)', 'var(--vio)'), glow: 'rgba(111,211,255,.15)', icon: 'ph-cloud-arrow-down', iconC: 'var(--amb)', pct: t('~{n} MB', { n: estMB }), title: t('Your trip changed'), sub: s.offlineErr || t('The map saved on this phone is for an earlier route. Save this trip’s route instead.'), btnBg: 'var(--cta)', btnFg: 'var(--onCta)', btnBorder: '0', btnShadow: '0 18px 36px -14px rgba(46,229,157,.75)', btnIcon: 'ph-download-simple', btnLabel: t('Update offline map') }
+    : s.offline === 'ready'
+    ? { ring: ringConic(100, 'var(--g)', '#19C2B8'), glow: 'rgba(46,229,157,.6)', icon: 'ph-shield-check', iconC: 'var(--g)', pct: t('Ready'), title: t('Survival Mode on'), sub: t('Route map · {mb} MB saved on this phone', { mb: mb(s.offlineMB) }), btnBg: 'var(--fill)', btnFg: 'var(--ink)', btnBorder: '1px solid var(--line2)', btnShadow: 'none', btnIcon: 'ph-trash', btnLabel: t('Clear cache') }
     : s.offline === 'downloading'
       ? { ring: ringConic(s.progress, 'var(--sky)', 'var(--vio)'), glow: 'rgba(155,123,255,.55)', icon: 'ph-cloud-arrow-down', iconC: 'var(--sky)', pct: s.progress + '%', title: t('Caching for offline…'), sub: t('{mb} MB so far · route map, terrain, trip and weather', { mb: mb(s.offlineMB) }), btnBg: 'var(--fill)', btnFg: 'var(--mute)', btnBorder: '1px solid var(--line)', btnShadow: 'none', btnIcon: 'ph-hourglass', btnLabel: t('Downloading') }
-      : { ring: ringConic(0, 'var(--sky)', 'var(--vio)'), glow: 'rgba(111,211,255,.15)', icon: 'ph-wifi-slash', iconC: 'var(--amb)', pct: t('~{n} MB', { n: estMB }), title: t('No signal past Chilas?'), sub: s.offlineErr || t('Save the {region} route map, terrain and your trip for the dead zones.', { region: c.region }), btnBg: 'var(--cta)', btnFg: 'var(--onCta)', btnBorder: '0', btnShadow: '0 18px 36px -14px rgba(46,229,157,.75)', btnIcon: 'ph-download-simple', btnLabel: t('Download for offline') };
+      : { ring: ringConic(0, 'var(--sky)', 'var(--vio)'), glow: 'rgba(111,211,255,.15)', icon: 'ph-wifi-slash', iconC: 'var(--amb)', pct: t('~{n} MB', { n: estMB }), title: mtnRoad ? t('No signal on parts of this road') : t('Optional: save the map'), sub: s.offlineErr || (mtnRoad ? t('Mountain roads lose signal. Save the route map and your trip on this phone, so they still open.') : t('Signal is good on most of this road. Save the map and your trip in case it drops.')), btnBg: 'var(--cta)', btnFg: 'var(--onCta)', btnBorder: '0', btnShadow: '0 18px 36px -14px rgba(46,229,157,.75)', btnIcon: 'ph-download-simple', btnLabel: t('Download for offline') };
 
   const tierC: Record<string, string> = { Premium: 'var(--vio)', Standard: 'var(--g)', Backpacker: 'var(--amb)', Search: 'var(--sky)' };
   const tierG: Record<string, string> = { Premium: 'linear-gradient(135deg,#9B7BFF,#5B6CFF)', Standard: 'linear-gradient(135deg,#2EE59D,#0FA678)', Backpacker: 'linear-gradient(135deg,#FFB547,#FF7A3D)', Search: 'linear-gradient(135deg,#6FD3FF,#3B8DFF)' };
@@ -186,7 +192,7 @@ export function buildView(s: AppState, api: Api) {
   // Weather along the whole route (see src/weather).
   const liveRoad = LIVE.route[liveRoadKey(s.corridor, s.origin, mon(s))];
   const rPoints = routePoints(s, plan, !L && liveRoad && liveRoad.status === 'ok' ? liveRoad.data.coords : null);
-  const wPlan = weatherPlan(s, plan, rPoints), rw = weatherView(s, plan, rPoints, wPlan);
+  const wPlan = weatherPlan(s, plan, rPoints), rw = weatherView(s, plan, rPoints, wPlan, c.mtnKm >= REMOTE_KM);
 
   // Fuel pumps along the road, for trips where you fill the tank yourself (see src/engine/fuel.ts).
   const ownTank = ['sedan', 'suv', 'bike', 'rentcar', 'rent4x4', 'coaster'].includes(s.vehicle) && s.screen === 'app';
@@ -857,7 +863,7 @@ export function buildView(s: AppState, api: Api) {
   // Before, during and after the trip (see src/view-trip.ts).
   const pack = (() => { try { return (JSON.parse(localStorage.getItem('safarco-pack:' + s.corridor + '|' + s.startDate) || '[]') as string[]).filter(k => rw.pack.some(p => p.key === k)).length; } catch { return 0; } })();
   const tripRun = tripMode({ s, set, days: view.plan.days, edits, road: roadLine, points: rPoints, dest: { lat: D.lat, lon: D.lon, town: D.town, name: D.name },
-    planned: budget.segs.map(x => ({ key: x.key, val: x.val })), total, km: c.km, isAir, mtn: c.mtnKm > 0, packDone: pack, packTotal: rw.pack.length, toggleOffline: api.toggleOffline });
+    planned: budget.segs.map(x => ({ key: x.key, val: x.val })), total, km: c.km, isAir, mtn: c.mtnKm > 0, remote: c.mtnKm >= REMOTE_KM, packDone: pack, packTotal: rw.pack.length, toggleOffline: api.toggleOffline });
   // After the first saved or locked trip: offer to put SafarCo on the home screen (once, until dismissed).
   const install = s.screen === 'app' && !wasDismissed() && offerInstallNow() ? {
     ios: false,

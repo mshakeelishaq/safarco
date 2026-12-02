@@ -37,3 +37,13 @@ describe('check-ins with no signal', () => {
     expect(pending()).toEqual([]);
   });
 });
+
+import { offlineStale } from '../src/offline';
+describe('offline map', () => {
+  it('knows when the saved map is for another route', () => {
+    expect(offlineStale('murree|Lahore')).toBe(false);
+    localStorage.setItem('safarco-offline-meta', JSON.stringify({ mb: 8, key: 'hunza|Lahore' }));
+    expect(offlineStale('hunza|Lahore')).toBe(false);
+    expect(offlineStale('murree|Lahore')).toBe(true);
+  });
+});
