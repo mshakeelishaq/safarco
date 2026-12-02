@@ -28,6 +28,8 @@ export function About() {
         <h2>How plans are made</h2>
         <p>Plans come from a road network of Pakistan with real driving speeds for motorways, plains and mountain roads, opening months for passes, and sunrise and sunset for every day, so drives end in daylight. Prices for fuel, tolls, hotels, meals, jeeps and car hire are checked regularly against their sources, and each one shows the date it was checked.</p>
         <p>Destination guides are written and checked by the SafarCo team. Places that came from research and haven’t been checked on the ground yet are clearly marked. Live data fills in the rest: weather forecasts, road routes and places nearby.</p>
+        <h2>Who builds it</h2>
+        <p>SafarCo is developed by <a href="https://www.sktechstudio.com/safarco" target="_blank" rel="noopener" style={{ color: 'var(--g)', fontWeight: 700 }}>SKTECH STUDIO</a>, a small studio in Pakistan that makes simple apps for everyday life.</p>
         <h2>Who it’s for</h2>
         <p>Families on their first trip north, friends on a weekend drive, bikers, travellers from abroad landing in Islamabad, Lahore or Karachi, and anyone who wants the trip planned without the stress. SafarCo works in English and Roman Urdu, and keeps working when the signal drops.</p>
       </div>

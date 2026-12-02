@@ -214,8 +214,8 @@ export async function updateFollow(id: string, data: unknown, expiresOn: string)
   if (!sb) return; const { error } = await sb.from('follows').update({ data, expires_on: expiresOn, updated_at: new Date().toISOString() }).eq('id', id); if (error) throw error;
 }
 export async function stopFollow(id: string) { if (!sb) return; const { error } = await sb.from('follows').delete().eq('id', id); if (error) throw error; }
-export async function addCheckin(id: string, place: string, lat?: number, lon?: number) {
-  if (!sb) return; const { error } = await sb.from('checkins').insert({ follow_id: id, place: place.slice(0, 80), lat: lat ?? null, lon: lon ?? null }); if (error) throw error;
+export async function addCheckin(id: string, place: string, lat?: number, lon?: number, at?: string) {
+  if (!sb) return; const { error } = await sb.from('checkins').insert({ follow_id: id, place: place.slice(0, 80), lat: lat ?? null, lon: lon ?? null, ...(at ? { created_at: at } : {}) }); if (error) throw error;
 }
 /** What family see: the plan and the latest check-ins, or null if the link doesn't exist. */
 export async function getFollow(id: string): Promise<FollowView | null> {

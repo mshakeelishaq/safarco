@@ -73,6 +73,7 @@ export function EditSheet({ v, api }: { v: View; api: Api }) {
           <button onClick={() => api.set({ settings: false, sheet: 'feedback' })} style={css('height:50px;border-radius:16px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}><i className="ph-fill ph-chat-circle-text" />{t('Feedback')}</button>
         </div>
         <button onClick={v.restart} style={css('margin-top:10px;width:100%;height:50px;border-radius:16px;border:1px solid var(--line2);background:var(--fill);color:var(--ink2);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px')}><i className="ph-bold ph-plus" />{t('Plan a new trip')}</button>
+        <a href="https://www.sktechstudio.com/safarco" target="_blank" rel="noopener" style={css('display:block;margin-top:14px;text-align:center;font-size:12px;font-weight:700;color:var(--mute);text-decoration:none')}>{t('SafarCo is made by {studio}', { studio: 'SKTECH STUDIO' })}</a>
       </div>
     </div>
   </>;

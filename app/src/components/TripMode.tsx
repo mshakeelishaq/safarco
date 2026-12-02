@@ -263,11 +263,38 @@ export function SosSheet({ v, open, onClose }: { v: View; open: boolean; onClose
         <a href={hospital} target="_blank" rel="noopener" style={{ ...btn(false), display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}><i className="ph-fill ph-first-aid" style={css('color:#E5484D')} />{t('Nearest hospital')}</a>
         <button onClick={v.trip.shareLocation} style={{ ...btn(true), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><i className="ph-fill ph-map-pin" />{t('Send my location on WhatsApp')}</button>
       </div>
+      <SosContacts v={v} />
       {v.drivers.length > 0 && <>
         <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin:16px 0 6px')}>{t('Trusted drivers on your route')}</div>
         {v.drivers.map(d => <div key={d.key} style={css('display:flex;align-items:center;gap:10px;min-height:44px')}><i className="ph-fill ph-jeep" style={css('color:var(--amb2)')} /><span style={css('flex:1;font-size:14px;font-weight:700')}>{d.name} <span style={css('font-size:12px;color:var(--mute)')}>· {d.area}</span></span>{d.tel && <a href={d.tel} aria-label={t('Call {name}', { name: d.name })} style={css('width:40px;height:40px;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--ink)')}><i className="ph-fill ph-phone" /></a>}</div>)}
       </>}
     </Panel>
+  );
+}
+
+/** Up to 3 people who get an SOS message with your location: WhatsApp, or a text when there's no internet. */
+function SosContacts({ v }: { v: View }) {
+  const sos = v.trip.sos, [name, setName] = useState(''), [phone, setPhone] = useState(''), [adding, setAdding] = useState(false);
+  const small = css('flex:none;min-height:40px;padding:0 12px;border-radius:12px;border:0;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px');
+  const save = () => { if (sos.add(name, phone)) { setName(''); setPhone(''); setAdding(false); } };
+  return (
+    <div style={css('margin-top:16px')}>
+      <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>{t('Your emergency contacts')}</div>
+      {!sos.contacts.length && !adding && <p style={css('margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute);line-height:1.45')}>{t('Add family or a friend. In an emergency, one tap sends them where you are, the day of your trip and where you stay tonight.')}</p>}
+      {sos.contacts.map(c => (
+        <div key={c.key} style={css('display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line2)')}>
+          <span style={css('flex:1;min-width:0')}><span style={css('display:block;font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap')}>{c.name}</span><span style={css('display:block;font-size:12px;font-weight:600;color:var(--mute)')}>{c.phone}</span></span>
+          <button onClick={() => c.send('wa')} aria-label={t('Send SOS to {name} on WhatsApp', { name: c.name })} style={{ ...small, background: 'linear-gradient(135deg,#FF8A6B,#FF4F7B)', color: '#fff' }}><i className="ph-fill ph-whatsapp-logo" />{t('SOS')}</button>
+          <button onClick={() => c.send('sms')} aria-label={t('Send SOS to {name} by text message', { name: c.name })} style={{ ...small, background: 'var(--fill)', color: 'var(--ink)', border: '1px solid var(--line2)' }}><i className="ph-fill ph-chat-text" />{t('SMS')}</button>
+          <button onClick={c.remove} aria-label={t('Remove {place}', { place: c.name })} style={{ ...small, padding: '0 8px', background: 'none', color: 'var(--mute)' }}><i className="ph-bold ph-x" /></button>
+        </div>))}
+      {adding ? <div style={css('display:flex;flex-direction:column;gap:8px;margin-top:8px')}>
+          <input value={name} onChange={e => setName(e.target.value)} placeholder={t('Name, e.g. Ammi')} aria-label={t('Name')} style={input} maxLength={30} />
+          <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="0300 1234567" aria-label={t('Phone number')} inputMode="tel" style={input} maxLength={20} />
+          <div style={css('display:flex;gap:8px')}><button onClick={save} style={{ ...btn(true), flex: 1 }}>{t('Save contact')}</button><button onClick={() => setAdding(false)} style={{ ...btn(false), flex: 1 }}>{t('Cancel')}</button></div>
+        </div>
+        : sos.canAdd && <button onClick={() => setAdding(true)} style={css('margin-top:8px;width:100%;min-height:44px;border-radius:14px;border:1px dashed var(--line2);background:none;color:var(--g);font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px')}><i className="ph-bold ph-plus" />{t('Add emergency contact')}</button>}
+    </div>
   );
 }
 

@@ -12,6 +12,7 @@ import { settle, splitUrl } from './split';
 import type { RoutePoint } from './weather/route';
 import type { AppState, Patch, PlanEdits } from './state';
 import { t } from './i18n';
+import { MAX_CONTACTS, addContact, contacts, removeContact, sosSms, sosWa } from './sos';
 
 /** Expense categories, the same groups as the budget bar. */
 export const EXPENSE_CATS = ['Stay', 'Fuel', 'Meals', 'Transport', 'Tolls', 'Jeeps', 'Other'] as const;
@@ -48,18 +49,21 @@ export function tripMode(x: TripCtx) {
     own ? ['car', 7, t('Service the car: brakes, tyres, oil and the spare wheel'), ''] : hired ? ['car', 7, t('Confirm the hired vehicle and driver'), ''] : s.vehicle === 'public' ? ['car', 7, t('Book coach seats'), ''] : ['car', 0, t('Book your flights'), ''],
     ['docs', 7, t('Carry your CNIC, and B-forms for kids: checkposts ask for them'), ''],
     ['meds', 7, t('Medicines and a small first-aid kit'), ''],
+    ['sos', 7, t('Add emergency contacts'), t('Who gets your location if you need help')],
     ['roads', 3, t('Check road alerts and the weather for your dates'), t('In “Things to know” above')],
     ...(x.mtn ? [['cash', 3, t('Withdraw enough cash: ATMs are few in the mountains'), '']] : []),
     ['offline', 1, t('Download the offline map'), ''],
+    ...(x.isAir ? [] : [['gmaps', 1, t('Save the area in Google Maps too, for directions with no signal'), t('In Google Maps: your profile, Offline maps, Select your own map')]]),
     ['pack', 1, t('Pack your bags'), t('{done} of {total} ticked on the packing list', { done: x.packDone, total: x.packTotal })],
     ['family', 1, t('Share the trip with family'), ''],
     ...(own ? [['fuel', 1, t('Fill the tank the night before'), '']] : [])
   ] as [string, number, string, string][]).map(([k, before, text, sub]) => {
-    const due = before ? isoOff(s.startDate, -before) : '', auto = (k === 'offline' && s.offline === 'ready') || (k === 'pack' && x.packTotal > 0 && x.packDone === x.packTotal);
+    const due = before ? isoOff(s.startDate, -before) : '', auto = (k === 'offline' && s.offline === 'ready') || (k === 'pack' && x.packTotal > 0 && x.packDone === x.packTotal) || (k === 'sos' && contacts().length > 0);
     const done = auto || run.ticks.includes(k);
     return { key: k, text, sub, done, auto, before, due, late: !done && !!due && today > due,
       toggle: auto ? null : () => upd(r => ({ ticks: toggle(r.ticks, k) })),
-      action: k === 'offline' && !done ? { label: t('Download'), run: x.toggleOffline } : k === 'family' && !done ? { label: t('Share'), run: () => set({ sheet: 'share' }) } : null };
+      action: k === 'offline' && !done ? { label: t('Download'), run: x.toggleOffline } : k === 'family' && !done ? { label: t('Share'), run: () => set({ sheet: 'share' }) } : k === 'sos' && !done ? { label: t('Add'), run: () => set({ sheet: 'sos' }) }
+      : k === 'gmaps' && !done ? { label: t('Open'), run: () => { window.open(`https://www.google.com/maps/@?api=1&map_action=map&center=${x.dest.lat.toFixed(4)},${x.dest.lon.toFixed(4)}&zoom=9`, '_blank'); } } : null };
   });
   const groups = [0, 7, 3, 1].map(b => ({ key: String(b), label: b === 0 ? t('Now') : b === 7 ? t('A week before · {date}', { date: dayLabel(s.startDate, -7) }) : b === 3 ? t('3 days before · {date}', { date: dayLabel(s.startDate, -3) }) : t('The night before · {date}', { date: dayLabel(s.startDate, -1) }),
     tasks: tasks.filter(k => k.before === b) })).filter(g => g.tasks.length);
@@ -112,10 +116,10 @@ export function tripMode(x: TripCtx) {
   })();
 
   // GPS, check-ins and sharing your location by WhatsApp.
-  const locate = (then?: (p: { lat: number; lon: number }) => void) => {
-    if (!navigator.geolocation) { set({ toast: t('Location isn’t available on this phone.') }); return; }
+  const locate = (then?: (p: { lat: number; lon: number }) => void, failed?: () => void) => {
+    if (!navigator.geolocation) { set({ toast: t('Location isn’t available on this phone.') }); failed?.(); return; }
     navigator.geolocation.getCurrentPosition(p => { const here = { lat: p.coords.latitude, lon: p.coords.longitude, at: Date.now() }; set({ here }); then?.(here); },
-      () => set({ toast: t('Couldn’t get your location. Check that location is on.') }), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      () => { set({ toast: t('Couldn’t get your location. Check that location is on.') }); failed?.(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   };
   const follow = run.followId ? followLink(run.followId) : '';
   const checkIn = (place: string, arrived = false) => {
@@ -127,7 +131,22 @@ export function tripMode(x: TripCtx) {
     const label = !arrived ? place : home ? t('Home safely in {place}', { place }) : t('Arrived safely at {place}', { place });
     return { msg, wa: waText(msg), label };
   };
-  const shareLocation = () => locate(p => { location.href = waText(t('We are here: {link}', { link: `https://maps.google.com/?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}` })); });
+  const mapLink = (p: { lat: number; lon: number }) => `https://maps.google.com/?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+  // Which day of which trip, so the message makes sense on its own.
+  const where = today_ ? t('Day {n} of our {place} trip.', { n: today_.num, place: x.dest.name }) : t('Our {place} trip.', { place: x.dest.name });
+  const tonightLine = today_?.tonight ? t('Tonight we stay at {place}.', { place: today_.tonight.split(' · ')[0] }) : '';
+  const shareLocation = () => locate(p => { location.href = waText([t('We are here: {link}', { link: mapLink(p) }), where].join(' ')); });
+
+  // SOS: a message for the emergency contacts, with the location if the phone can get it.
+  const people_ = contacts();
+  const sosText = (p: { lat: number; lon: number } | null) => [p ? t('I need help. My location: {link}', { link: mapLink(p) }) : t('I need help. I couldn’t get my location.'), where, tonightLine].filter(Boolean).join(' ');
+  const sos = {
+    contacts: people_.map((c, i) => ({ ...c, key: `${i}|${c.phone}`,
+      send: (via: 'wa' | 'sms') => { set({ toast: t('Getting your location…') }); const go = (p: { lat: number; lon: number } | null) => { location.href = via === 'wa' ? sosWa(c.phone, sosText(p)) : sosSms(c.phone, sosText(p)); }; locate(go, () => go(null)); },
+      remove: () => removeContact(i) })),
+    canAdd: people_.length < MAX_CONTACTS,
+    add: (name: string, phone: string) => { const ok = addContact(name, phone); if (!ok) set({ toast: t('Add a name and a phone number like 0300 1234567.') }); return ok; }
+  };
 
   // ---- Expenses: what was spent, against the plan, and who owes whom ------------------------
   const me = t('Me'), people = run.people.length ? run.people : [me], shares = run.shares;
@@ -187,6 +206,6 @@ export function tripMode(x: TripCtx) {
 
   // Planning and the trip are kept apart: the trip's own tools (expenses, family follow) show once the plan is locked or the trip has begun.
   const live = phase !== 'before' || !!run.locked;
-  return { phase, live, run, getReady, today: today_, memories, expenses, locate, checkIn, shareLocation, vehicle: t(VEH[s.vehicle].short), checkins: run.checkins.slice(-3).reverse() };
+  return { phase, live, run, getReady, today: today_, memories, expenses, locate, checkIn, shareLocation, sos, vehicle: t(VEH[s.vehicle].short), checkins: run.checkins.slice(-3).reverse() };
 }
 export type TripModeView = ReturnType<typeof tripMode>;

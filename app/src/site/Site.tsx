@@ -95,7 +95,7 @@ export function Footer() {
           <div><h4>SafarCo</h4><A href="/about">About us</A><A href="/contact">Contact</A><a href={IG_PROFILE} target="_blank" rel="noreferrer">Instagram</a></div>
           <div><h4>Legal</h4><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a></div>
         </div>
-        <div className="bottom"><span>© {new Date().getFullYear()} SafarCo. Made for travellers in Pakistan.</span><span>Photos © {IG_HANDLE}</span></div>
+        <div className="bottom"><span>© {new Date().getFullYear()} SafarCo. Developed by <a href="https://www.sktechstudio.com/safarco" target="_blank" rel="noopener" style={{ color: 'inherit', fontWeight: 700 }}>SKTECH STUDIO</a>.</span><span>Photos © {IG_HANDLE}</span></div>
       </div>
     </footer>
   );

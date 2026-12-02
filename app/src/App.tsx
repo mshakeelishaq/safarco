@@ -41,6 +41,7 @@ import { Scene } from './scene/Scene';
 import { initialState, type AppState, type Patch } from './state';
 import { buildView, type Api } from './view';
 import { CONTACT_EMAIL } from './contact';
+import { flush, queue } from './outbox';
 
 /** Road-network nodes where the trip stops overnight. */
 const view0NightNodes = (s: AppState) => s.vehicle === 'air' ? [] : (setRoutePick(s), trip(s.corridor, s.origin, mon(s)).cuts.map(i => trip(s.corridor, s.origin, mon(s)).legs[i].b).filter(n => NODES[n]));
@@ -193,12 +194,16 @@ export function App() {
     currentUser().then(setUser);
     return onUserChange(setUser);
   }, []);
+  // Check-ins made with no signal go out once the phone is back online.
+  const sendPending = useCallback(() => { flush(p => addCheckin(p.follow, p.place, p.lat, p.lon, p.at).catch((e: { code?: string }) => { if (/^(23|42)/.test(e?.code || '')) return; throw e; /* a stopped link or no access: drop it */ })).then(n => { if (n) set({ toast: tx('Back online: {n} check-ins sent to your family page.', { n }) }); }); }, [set]);
+  useEffect(() => { if (!user) return; addEventListener('online', sendPending); return () => removeEventListener('online', sendPending); }, [user?.id, sendPending]);
   useEffect(() => {
     if (!user) return;
     (async () => {
       for (const t of localTrips().filter(x => !x.cloudId)) { try { saveLocal({ ...t, cloudId: await cloudSave(t) }); } catch { /* try again next time */ } }
       try { cloudMerge(await cloudTrips()); } catch { /* offline */ }
       setTrips(localTrips());
+      sendPending();
       try { if (localStorage.getItem('safarco-after-signin')) { localStorage.removeItem('safarco-after-signin'); set({ toast: tx('Signed in as {email}. Your trips are backed up.', { email: user.email }) }); } } catch { /* storage blocked */ }
     })();
   }, [user?.id]);
@@ -333,7 +338,9 @@ export function App() {
   };
   const checkIn = (place: string, arrived = false) => {
     const st = stRef.current, id = getRun(runKey(st)).followId, r = view.trip.checkIn(place, arrived);
-    if (id && user) addCheckin(id, r.label, st.here?.lat, st.here?.lon).catch(() => { /* WhatsApp still tells family */ });
+    const item = { follow: id || '', place: r.label, lat: st.here?.lat, lon: st.here?.lon, at: new Date().toISOString() };
+    // No signal: keep it and send it when the phone is back online. WhatsApp queues its own message.
+    if (id && user) addCheckin(id, item.place, item.lat, item.lon).catch(() => { queue(item); set({ toast: tx('No signal. Your family page updates when you’re back online.') }); });
     window.open(r.wa, '_blank');
     set({ toast: arrived ? tx('Family told you arrived') : tx('Checked in at {place}', { place }) });
   };
