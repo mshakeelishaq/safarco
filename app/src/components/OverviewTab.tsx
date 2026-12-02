@@ -1,4 +1,5 @@
 // The overview: the whole trip in four cards (days, map, budget, getting ready), each opening its full section.
+import { HomeLink } from './TripTab';
 import { css } from '../lib/css';
 import { t } from '../i18n';
 import type { Api, View } from '../view';
@@ -56,7 +57,8 @@ export function OverviewTab({ v, api }: { v: View; api: Api }) {
             {o.strip.map(x => <span key={x} style={css('padding:5px 10px;border-radius:10px;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);font-size:12px;font-weight:800')}>{x}</span>)}
           </div>
         </div>
-        {/* The same buttons as the plan: my trips, save, share and edit. */}
+        {/* The same buttons as the plan: home, my trips, save, share and edit. */}
+        <div style={css('position:absolute;top:52px;left:16px')}><HomeLink dark /></div>
         <div style={css('position:absolute;top:52px;right:16px;display:flex;gap:6px')}>
           {([['trips', 'ph-list-bullets', t('My trips'), () => api.set({ sheet: 'trips', settings: false })], ['save', v.s.savedId ? 'ph-bookmark-simple' : 'ph-bookmark-simple', v.s.savedId ? t('Saved trip') : t('Save trip'), () => api.set({ sheet: 'save', settings: false })],
             ['share', 'ph-share-network', t('Share trip'), () => api.set({ sheet: 'share', settings: false })]] as const).map(([k, icon, label, onClick]) => (

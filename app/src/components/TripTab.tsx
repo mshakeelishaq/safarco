@@ -106,10 +106,16 @@ export const Footer = () => (
   <div style={css('font-size:11px;font-weight:600;color:var(--mute);line-height:1.5;padding:0 6px')}>{t('Mountain roads, passes and prices change quickly. Check road status with local police or NHA before you leave.')} <a href="/terms">{t('Terms')}</a> · <a href="/privacy">{t('Privacy')}</a> · <a href={IG_MESSAGE} target="_blank" rel="noopener" style={css('font-weight:800;color:var(--g)')}>{t('Contact us')}</a> · <a href={IG_PROFILE} target="_blank" rel="noopener" style={css('display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none')}><i className="ph-bold ph-instagram-logo" />© {IG_HANDLE}</a></div>
 );
 
+/** Back to the SafarCo website, from every tab of a trip. `dark` is for over a photo. */
+export const HomeLink = ({ dark }: { dark?: boolean }) => (
+  <a href="/?home" aria-label={t('SafarCo website')} style={css(`pointer-events:auto;text-shadow:none;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 7px;border-radius:15px;border:1px solid ${dark ? 'rgba(255,255,255,.4)' : 'var(--line2)'};background:${dark ? 'rgba(0,0,0,.28)' : 'var(--fill2)'};backdrop-filter:blur(12px);color:${dark ? '#fff' : 'var(--ink)'};font-size:13px;font-weight:800;text-decoration:none`)}><img src="/icon-192.png" alt="" style={css('width:30px;height:30px;border-radius:9px')} />{t('Home')}</a>
+);
+
 /** The title area at the top of the Budget and Prepare tabs, over the 3D scene. */
 export const TabHero = ({ v, title, sub }: { v: View; title: string; sub?: string }) => (
-  <div style={css('height:230px;position:relative;pointer-events:none')}>
-    <div className="sc-col" style={css('position:absolute;left:22px;right:22px;top:58px;text-shadow:var(--tsh)')}>
+  <div style={css('height:270px;position:relative;pointer-events:none')}>
+    <div className="sc-col" style={css('position:absolute;left:22px;right:22px;top:52px')}><HomeLink /></div>
+    <div className="sc-col" style={css('position:absolute;left:22px;right:22px;top:110px;text-shadow:var(--tsh)')}>
       <div style={css('font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--amb2)')}>{v.c.from} → {v.c.to}</div>
       <h1 style={css('margin:6px 0 0;font-family:var(--fontH);font-weight:600;font-size:26px;letter-spacing:-.02em')}>{title}</h1>
       {sub && <div style={css('font-size:13px;font-weight:700;color:var(--ink2);margin-top:8px;line-height:1.45')}>{sub}</div>}
@@ -158,7 +164,7 @@ export function TripTab({ v, api }: { v: View; api: Api }) {
         <div className="sc-col" style={css('position:absolute;left:22px;right:22px;top:52px;text-shadow:var(--tsh)')}>
           <div style={css('display:flex;align-items:center;justify-content:space-between;gap:10px')}>
             {/* The region, distance, dates and days are on the trip card below; the header keeps the route and the buttons. */}
-            <a href="/?home" aria-label={t('SafarCo website')} style={css('pointer-events:auto;text-shadow:none;display:flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 7px;border-radius:15px;border:1px solid var(--line2);background:var(--fill2);backdrop-filter:blur(12px);color:var(--ink);font-size:13px;font-weight:800;text-decoration:none')}><img src="/icon-192.png" alt="" style={css('width:30px;height:30px;border-radius:9px')} />{t('Home')}</a>
+            <HomeLink />
             <div style={css('flex:none;display:flex;gap:6px;pointer-events:auto;text-shadow:none')}>
               <button onClick={() => set({ sheet: 'trips', settings: false })} aria-label={t('My trips')} title={t('My trips')} style={css('width:44px;height:44px;border-radius:15px;border:1px solid var(--line2);background:var(--fill2);backdrop-filter:blur(12px);color:var(--ink);font-size:18px;cursor:pointer')}><i className="ph-bold ph-list-bullets" /></button>
               <button onClick={() => set({ sheet: 'save', settings: false })} aria-label={s.savedId ? t('Saved trip') : t('Save trip')} title={s.savedId ? t('Saved') : t('Save')} style={css(`width:44px;height:44px;border-radius:15px;border:1px solid ${s.savedId ? 'transparent' : 'var(--line2)'};background:${s.savedId ? 'var(--cta)' : 'var(--fill2)'};backdrop-filter:blur(12px);color:${s.savedId ? 'var(--onCta)' : 'var(--ink)'};font-size:18px;cursor:pointer`)}><i className={`${s.savedId ? 'ph-fill' : 'ph-bold'} ph-bookmark-simple`} /></button>
