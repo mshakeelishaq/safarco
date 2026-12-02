@@ -49,7 +49,7 @@ export function FineTune({ v, api, road, places, ideas }: { v: View; api: Api; r
   if (fl) rows.push({ key: 'flights', icon: 'ph-airplane-tilt', title: t('Your flights'), value: [fl.cityDays ? fl.cityLabel : '', t('Home from {city}', { city: fl.out })].filter(Boolean).join(' · '),
     body: <div style={css('display:flex;flex-direction:column;gap:12px')}>
       {fl.canCity && <div>
-        <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>{t('Days in {city} first', { city: fl.city })}</div>
+        <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>{fl.cityTitle}</div>
         <div style={css('display:flex;align-items:center;gap:8px')}>
           <button onClick={fl.less || undefined} disabled={!fl.less} aria-label={t('Fewer days')} style={{ ...css(small), opacity: fl.less ? 1 : .4 }}><i className="ph-bold ph-minus" /></button>
           <span style={css('min-width:110px;text-align:center;font-size:14px;font-weight:800')}>{fl.cityLabel}</span>

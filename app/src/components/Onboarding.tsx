@@ -94,6 +94,21 @@ export function Onboarding({ v, api }: { v: View; api: Api }) {
                   {v.abroad.chips.map(c => <button key={c.key} onClick={c.onClick} aria-pressed={c.on} style={css(`min-height:40px;padding:0 14px;border-radius:13px;border:1px solid ${c.on ? 'var(--g)' : 'var(--line2)'};background:${c.on ? 'rgba(46,229,157,.14)' : 'transparent'};color:var(--ink);font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px`)}>{c.key === 'auto' && <i className="ph-fill ph-sparkle" style={css('color:var(--g)')} />}{c.label}</button>)}
                 </div>
                 <div style={css('font-size:12px;color:var(--ink2);font-weight:600;line-height:1.45;margin-top:10px')}>{v.abroad.note}</div>
+                {v.flights && <>
+                  {v.flights.canCity && <>
+                    <SectionLabel style="margin:16px 0 8px">{v.flights.cityTitle}</SectionLabel>
+                    <div style={css('display:flex;align-items:center;gap:8px')}>
+                      <button onClick={v.flights.less || undefined} disabled={!v.flights.less} aria-label={t('Fewer days')} style={css(`width:44px;height:40px;border-radius:13px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer;opacity:${v.flights.less ? 1 : .4}`)}><i className="ph-bold ph-minus" /></button>
+                      <span style={css('flex:1;text-align:center;font-size:14px;font-weight:800')}>{v.flights.cityLabel}</span>
+                      <button onClick={v.flights.more || undefined} disabled={!v.flights.more} aria-label={t('More days')} style={css(`width:44px;height:40px;border-radius:13px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer;opacity:${v.flights.more ? 1 : .4}`)}><i className="ph-bold ph-plus" /></button>
+                    </div>
+                  </>}
+                  <SectionLabel style="margin:16px 0 8px">{t('Flying home from')}</SectionLabel>
+                  <div style={css('display:flex;flex-wrap:wrap;gap:8px')}>
+                    {v.flights.outChips.map(c => <button key={c.key} onClick={c.onClick} aria-pressed={c.on} style={css(`min-height:40px;padding:0 14px;border-radius:13px;border:1px solid ${c.on ? 'var(--g)' : 'var(--line2)'};background:${c.on ? 'rgba(46,229,157,.14)' : 'var(--card)'};color:var(--ink);font-size:13px;font-weight:800;cursor:pointer`)}>{c.label}</button>)}
+                  </div>
+                  {v.flights.hint && <div style={css('font-size:12px;color:var(--ink2);font-weight:600;line-height:1.45;margin-top:10px')}>{t('Seeing Lahore before the north? Land in Lahore, add 2 days there, and fly home from Islamabad.')}</div>}
+                </>}
                 <button onClick={v.abroad.home} style={css('margin-top:12px;min-height:36px;padding:0;border:0;background:none;color:var(--g);font-size:13px;font-weight:800;cursor:pointer')}>{t('I’m already in Pakistan')}</button>
               </div>
             ) : <>

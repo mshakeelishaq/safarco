@@ -2501,4 +2501,10 @@ export const UR: Record<string, string> = {
   "Check in from SafarCo’s Today screen.": "SafarCo ki Today screen se check-in karein.",
   "{place} trip": "{place} ka safar",
   "Open the file to add the reminders to your calendar.": "File kholein taake yaad dihani aap ke calendar mein add ho jaye.",
+  "the city you land in": "jis shehar mein utarein",
+  "Where I land": "Jahan utarun",
+  "Flying home from": "Wapsi ki flight",
+  "Seeing Lahore before the north? Land in Lahore, add 2 days there, and fly home from Islamabad.": "Shumal se pehle Lahore dekhna hai? Lahore mein utarein, wahan 2 din add karein, aur Islamabad se wapsi ki flight lein.",
+  "Where you land, any days in that city first, and where you fly home from. You can change these later.": "Aap kahan utarte hain, pehle us shehar mein kitne din, aur wapsi ki flight kahan se. Ye baad mein bhi badal sakte hain.",
+  "Your trip starts in {city}.": "Aap ka safar {city} se shuru hota hai.",
 };

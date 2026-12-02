@@ -141,7 +141,8 @@ export function buildView(s: AppState, api: Api) {
   const fitCount = s.mode === 'know' ? 0 : sug.list.filter(fitsS).length;
   const obTitles = [
     { title: t('What do you want to see?'), sub: t('Pick the trip you dream of. SafarCo suggests the best months and places for it.') },
-    { title: t('Which city do you live in?'), sub: t('Your trip starts here. Distance, fuel, tolls and travel time are calculated from it.') },
+    s.abroad ? { title: t('Your flights'), sub: t('Where you land, any days in that city first, and where you fly home from. You can change these later.') }
+      : { title: t('Which city do you live in?'), sub: t('Your trip starts here. Distance, fuel, tolls and travel time are calculated from it.') },
     { title: t('Where do you want to go?'), sub: s.abroad ? t('Flying in from abroad. Search any city or tourist spot, or let SafarCo suggest one.') : t('From {origin}. Search any city or tourist spot, or let SafarCo suggest one.', { origin: s.origin || 'Islamabad' }) },
     { title: t('When are you going?'), sub: t('Tentative dates are fine. Roads, season and prices change with the month.') },
     { title: t('Who’s travelling, and how?'), sub: t('Fares, meals and rooms are worked out for each person.') },
@@ -566,7 +567,7 @@ export function buildView(s: AppState, api: Api) {
     abroad: s.abroad ? {
       chips: [{ key: 'auto', label: t('Best for my trip'), on: s.airAuto, onClick: () => set({ airAuto: true, pickId: null }) },
         ...AIR_IN.map(n => ({ key: n, label: n, on: !s.airAuto && s.origin === n, onClick: () => set({ airAuto: false, origin: n, pickId: null }) }))],
-      note: s.airAuto ? (s.step > 1 || s.chosen ? t('{city} suits this trip best. Pick another if your flight lands elsewhere.', { city: s.origin || '' }) : t('Once you choose a place, SafarCo picks the airport closest to it.')) : t('Your trip starts in {city}. In the plan you can add days in {city} first, or fly home from another airport.', { city: s.origin || '' }),
+      note: s.airAuto ? (s.step > 1 || s.chosen ? t('{city} suits this trip best. Pick another if your flight lands elsewhere.', { city: s.origin || '' }) : t('Once you choose a place, SafarCo picks the airport closest to it.')) : t('Your trip starts in {city}.', { city: s.origin || '' }),
       home: () => set({ abroad: false, airAuto: false, origin: null, loc: 'idle', locNote: '', pickId: null })
     } : null,
     goAbroad: () => set({ abroad: true, airAuto: true, origin: bestAirport(s.corridor, M), pickId: null, oq: '' }),
@@ -946,15 +947,18 @@ export function buildView(s: AppState, api: Api) {
   // ---- From abroad: days in the arrival city first, and the airport to fly home from ----
   const flights = !s.abroad || !s.origin ? null : (() => {
     const A = s.origin!, n = cityDaysOf(s), extra = abroadExtraDays(s), canCity = cityDaysOf({ ...s, cityDays: 1 }) > 0;
+    // In the plan, the trip grows or shrinks by the days these take, and updates in place. While planning, it's just remembered.
     const go = (p: { cityDays?: number; flyOut?: string | null }, toast: string) => { const nx = { ...s, ...p }, add = abroadExtraDays(nx) - extra;
-      set({ ...p, days: Math.max(1, Math.min(21, s.days + add)), daysSet: true, dayOpen: null, building: Date.now(), toast }); };
+      set(s.screen === 'app' ? { ...p, days: Math.max(1, Math.min(21, s.days + add)), daysSet: true, dayOpen: null, toast } : p); };
+    const where = s.airAuto && s.screen !== 'app' ? t('the city you land in') : A;
     return {
       city: A, canCity, cityDays: n,
-      cityLabel: n === 0 ? t('None') : n === 1 ? t('1 day in {city}', { city: A }) : t('{n} days in {city}', { n, city: A }),
+      cityTitle: t('Days in {city} first', { city: where }),
+      cityLabel: n === 0 ? t('None') : n === 1 ? t('1 day in {city}', { city: where }) : t('{n} days in {city}', { n, city: where }),
       less: n > 0 ? () => go({ cityDays: n - 1 }, n - 1 ? t('{n} days in {city} first.', { n: n - 1, city: A }) : t('Straight from the airport to your trip.')) : null,
       more: canCity && n < 5 ? () => go({ cityDays: n + 1 }, t('{n} days in {city} first.', { n: n + 1, city: A })) : null,
-      out: flyOutOf(s) || A,
-      outChips: AIR_IN.map(c => ({ key: c, label: c === A ? t('{city}, where you land', { city: c }) : c, on: (flyOutOf(s) || A) === c,
+      out: flyOutOf(s) || A, hint: !n && (flyOutOf(s) || A) === A,
+      outChips: AIR_IN.map(c => ({ key: c, label: c === A ? (s.airAuto && s.screen !== 'app' ? t('Where I land') : t('{city}, where you land', { city: c })) : c, on: (flyOutOf(s) || A) === c,
         onClick: () => go({ flyOut: c === A ? null : c }, c === A ? t('Flying home from {city}.', { city: c }) : t('Flying home from {city}: the trip goes on from there.', { city: c })) }))
     };
   })();
