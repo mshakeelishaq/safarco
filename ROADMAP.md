@@ -13,7 +13,9 @@ What it means for SafarCo:
 - The trip ends at the departure airport instead of driving back to the start.
 - A city stay (Lahore) needs city days: sights, food streets, no long drives.
 
-How it could fit: an "Add another area" step after picking the first destination, and for visitors from abroad a "Fly home from" choice (same airport, or Islamabad / Lahore / Karachi).
+**Built (3 Dec 2026):** for visitors from abroad, the plan's "Your flights" setting adds days in the arrival city first (up to 5) and a "Fly home from" choice (Islamabad, Lahore or Karachi). The trip moves on to that airport by road (Lahore and Islamabad) or by air (Karachi).
+
+**Still to do:** any two areas for travellers already in Pakistan (e.g. Lahore, then Hunza, from Karachi), and city days for cities other than the three airports.
 
 ## Planned
 - "Navigate in Google Maps" on every stop where it's missing.

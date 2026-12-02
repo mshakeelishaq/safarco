@@ -47,3 +47,27 @@ describe('offline map', () => {
     expect(offlineStale('murree|Lahore')).toBe(true);
   });
 });
+
+import { buildPlan, costFor } from '../src/engine/engine';
+import { initialState } from '../src/state';
+describe('from abroad: days in the city first, fly home from another airport', () => {
+  const base = { ...initialState(), origin: 'Lahore', abroad: true, airAuto: false, mode: 'know' as const, dest: 'hunza', corridor: 'hunza', startDate: '2027-05-10', days: 10, vehicle: 'rentcar' as const, tier: 'standard' as const };
+  it('lands in Lahore, 2 days there, on to Islamabad, the north, and home from Islamabad', () => {
+    const p = buildPlan({ ...base, cityDays: 2, flyOut: 'Islamabad' } as any), k = p.days.map(d => d.kind);
+    expect(k.slice(0, 4)).toEqual(['arrive', 'explore', 'explore', 'transfer']);
+    expect(p.days[1].title).toContain('Lahore');
+    expect(p.days[3].title).toContain('Islamabad');
+    expect(p.days).toHaveLength(10);
+    expect(p.days[0].stops.some(x => /Flight home/.test(x.label))).toBe(false);
+    expect(p.days[9].stops.at(-1)!.label).toContain('Islamabad');
+    const c = costFor({ ...base, cityDays: 2, flyOut: 'Islamabad' } as any), plain = costFor(base as any);
+    expect(c.minDays).toBe(plain.minDays + 3);
+  });
+  it('flies between Karachi and the others', () => {
+    const p = buildPlan({ ...base, origin: 'Karachi', corridor: 'skardu', dest: 'skardu', flyOut: 'Lahore' } as any);
+    expect(p.days[1].title).toContain('by air');
+  });
+  it('leaves trips without these as they were', () => {
+    expect(buildPlan({ ...base, flyOut: 'Lahore' } as any).days.map(d => d.title)).toEqual(buildPlan(base as any).days.map(d => d.title));
+  });
+});

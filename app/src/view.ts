@@ -5,7 +5,7 @@ import { P as PR, pumpPrice, PUMP_EXTRA, HIDE_SPOTS, SECURITY_AREAS, riskOf, HAV
 import { FOOD } from './engine/food';
 import { dismissInstall, offerInstallNow, startInstall, wasDismissed } from './install';
 import { foodTipsFor } from './foodtips';
-import { homeStopsFor, drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache } from './engine/engine';
+import { homeStopsFor, drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache, cityDaysOf, abroadExtraDays, flyOutOf } from './engine/engine';
 import { clock, dayLabel, dur, fmt, fmtN, inM, isoAdd, isoOf, isoOff, kShort, mapsQ, mon } from './engine/format';
 /** A driving day this long (hours at the wheel) makes the trip tight: the plan offers a night on the way. */
 const TIGHT_H = 8;
@@ -548,7 +548,7 @@ export function buildView(s: AppState, api: Api) {
     abroad: s.abroad ? {
       chips: [{ key: 'auto', label: t('Best for my trip'), on: s.airAuto, onClick: () => set({ airAuto: true, pickId: null }) },
         ...AIR_IN.map(n => ({ key: n, label: n, on: !s.airAuto && s.origin === n, onClick: () => set({ airAuto: false, origin: n, pickId: null }) }))],
-      note: s.airAuto ? (s.step > 1 || s.chosen ? t('{city} suits this trip best. Pick another if your flight lands elsewhere.', { city: s.origin || '' }) : t('Once you choose a place, SafarCo picks the airport closest to it.')) : t('Your trip starts and ends in {city}.', { city: s.origin || '' }),
+      note: s.airAuto ? (s.step > 1 || s.chosen ? t('{city} suits this trip best. Pick another if your flight lands elsewhere.', { city: s.origin || '' }) : t('Once you choose a place, SafarCo picks the airport closest to it.')) : t('Your trip starts in {city}. In the plan you can add days in {city} first, or fly home from another airport.', { city: s.origin || '' }),
       home: () => set({ abroad: false, airAuto: false, origin: null, loc: 'idle', locNote: '', pickId: null })
     } : null,
     goAbroad: () => set({ abroad: true, airAuto: true, origin: bestAirport(s.corridor, M), pickId: null, oq: '' }),
@@ -689,7 +689,7 @@ export function buildView(s: AppState, api: Api) {
     plan: (() => {
       const p = plan, K: Record<string, [string, string]> = { drive: ['linear-gradient(135deg,#2EE59D,#0FA678)', t('Drive')], explore: ['linear-gradient(135deg,#9B7BFF,#5B6CFF)', t('Explore')], return: ['linear-gradient(135deg,#FFB547,#FF7A3D)', t('Return')], fly: ['linear-gradient(135deg,#6FD3FF,#3B8DFF)', t('Fly')], transfer: ['linear-gradient(135deg,#6FD3FF,#3B8DFF)', t('Transfer')], arrive: ['linear-gradient(135deg,#6FD3FF,#3B8DFF)', t('Arrive')] };
       const depChips = [null, 4.5, 5.5, 6.5, 7.5, 8.5].map(v => { const on = (s.depart ?? null) === v; return { key: String(v), label: v === null ? t('Auto · each day') : clock(v), onClick: () => set({ depart: v }), ...chip(on) }; });
-      return { summary: p.total === 1 ? t('A day out · home the same night') : t('{n} days · {m} nights', { n: p.total, m: p.total - 1 }), via: (s.abroad ? t('Fly into {city}', { city: s.origin || '' }) + ' · ' : '') + (p.air ? t('Flights {from} ⇄ {to} · car and driver at the destination', { from: p.air.dep, to: p.air.arr }) : L ? t('{km} km round trip · {via}', { km: c.kmStr, via: c.via }) : c.hours < 0.5 ? t('Explore the city') : t('{km} km each way by road · {via}', { km: c.kmStr, via: c.via })),
+      return { summary: p.total === 1 ? t('A day out · home the same night') : t('{n} days · {m} nights', { n: p.total, m: p.total - 1 }), via: (s.abroad ? (flyOutOf(s) !== s.origin ? t('Fly into {city}, home from {out}', { city: s.origin || '', out: flyOutOf(s) || '' }) : t('Fly into {city}', { city: s.origin || '' })) + ' · ' : '') + (p.air ? t('Flights {from} ⇄ {to} · car and driver at the destination', { from: p.air.dep, to: p.air.arr }) : L ? t('{km} km round trip · {via}', { km: c.kmStr, via: c.via }) : c.hours < 0.5 ? t('Explore the city') : t('{km} km each way by road · {via}', { km: c.kmStr, via: c.via })),
         hasDep: !p.air && p.hasDrive, depChips, wxDepart: rw.depart && s.depart !== rw.depart.dep ? { ...rw.depart, label: clock(rw.depart.dep), apply: () => set({ depart: rw.depart!.dep }) } : null, depNoteC: p.late ? 'var(--amb)' : 'var(--mute)',
         depNote: p.late ? t('Some driving days end after sunset (about {time}).', { time: clock(p.sunset) }) + ' ' + (p.dep > p.rec ? t('Leave by {time}.', { time: clock(p.rec) }) : t('Consider an extra night stop.'))
           : s.depart == null ? t('Each driving day has its own suggested time, so it ends before sunset. Open a day to change it.')
@@ -923,6 +923,22 @@ export function buildView(s: AppState, api: Api) {
 
   // ---- "Which day should go?": a rest day, a free day, a little less sightseeing, a long drive, or a place ----
   // ---- A day on the way home: leave the destination a day earlier and spend it in a place the road passes ----
+  // ---- From abroad: days in the arrival city first, and the airport to fly home from ----
+  const flights = !s.abroad || !s.origin ? null : (() => {
+    const A = s.origin!, n = cityDaysOf(s), extra = abroadExtraDays(s), canCity = cityDaysOf({ ...s, cityDays: 1 }) > 0;
+    const go = (p: { cityDays?: number; flyOut?: string | null }, toast: string) => { const nx = { ...s, ...p }, add = abroadExtraDays(nx) - extra;
+      set({ ...p, days: Math.max(1, Math.min(21, s.days + add)), daysSet: true, dayOpen: null, building: Date.now(), toast }); };
+    return {
+      city: A, canCity, cityDays: n,
+      cityLabel: n === 0 ? t('None') : n === 1 ? t('1 day in {city}', { city: A }) : t('{n} days in {city}', { n, city: A }),
+      less: n > 0 ? () => go({ cityDays: n - 1 }, n - 1 ? t('{n} days in {city} first.', { n: n - 1, city: A }) : t('Straight from the airport to your trip.')) : null,
+      more: canCity && n < 5 ? () => go({ cityDays: n + 1 }, t('{n} days in {city} first.', { n: n + 1, city: A })) : null,
+      out: flyOutOf(s) || A,
+      outChips: AIR_IN.map(c => ({ key: c, label: c === A ? t('{city}, where you land', { city: c }) : c, on: (flyOutOf(s) || A) === c,
+        onClick: () => go({ flyOut: c === A ? null : c }, c === A ? t('Flying home from {city}.', { city: c }) : t('Flying home from {city}: the trip goes on from there.', { city: c })) }))
+    };
+  })();
+
   const homeStop = view.isAir ? null : (() => {
     const cur = s.homeStop ? DST(s.homeStop) : null;
     const options = cur ? [] : homeStopsFor(s).map(x => ({ key: x.id, title: t('A day in {place} on the way home', { place: x.name }),
@@ -1051,6 +1067,6 @@ export function buildView(s: AppState, api: Api) {
       share: api.shareCard
     };
   })();
-  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop, snow };
+  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop, snow, flights };
 }
 export type View = ReturnType<typeof buildView>;

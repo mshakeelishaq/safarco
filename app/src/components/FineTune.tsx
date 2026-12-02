@@ -44,6 +44,23 @@ export function FineTune({ v, api, road, places, ideas }: { v: View; api: Api; r
       {s.days < 14 && <button onClick={() => set({ sheet: 'moredays', addDays: 1 })} style={css(small)}><i className="ph-bold ph-plus" />{t('More days')}</button>}
       {s.days > 1 && <button onClick={() => set({ sheet: 'lessdays', lessTo: s.days - 1 })} style={css(small)}><i className="ph-bold ph-minus" />{t('Fewer days')}</button>}
     </div> });
+  // From abroad: days in the arrival city first, and the airport to fly home from.
+  const fl = v.flights;
+  if (fl) rows.push({ key: 'flights', icon: 'ph-airplane-tilt', title: t('Your flights'), value: [fl.cityDays ? fl.cityLabel : '', t('Home from {city}', { city: fl.out })].filter(Boolean).join(' · '),
+    body: <div style={css('display:flex;flex-direction:column;gap:12px')}>
+      {fl.canCity && <div>
+        <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>{t('Days in {city} first', { city: fl.city })}</div>
+        <div style={css('display:flex;align-items:center;gap:8px')}>
+          <button onClick={fl.less || undefined} disabled={!fl.less} aria-label={t('Fewer days')} style={{ ...css(small), opacity: fl.less ? 1 : .4 }}><i className="ph-bold ph-minus" /></button>
+          <span style={css('min-width:110px;text-align:center;font-size:14px;font-weight:800')}>{fl.cityLabel}</span>
+          <button onClick={fl.more || undefined} disabled={!fl.more} aria-label={t('More days')} style={{ ...css(small), opacity: fl.more ? 1 : .4 }}><i className="ph-bold ph-plus" /></button>
+        </div>
+      </div>}
+      <div>
+        <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>{t('Fly home from')}</div>
+        <div style={css('display:flex;flex-wrap:wrap;gap:6px')}>{fl.outChips.map(c => <button key={c.key} onClick={c.onClick} aria-pressed={c.on} style={css(`min-height:38px;padding:0 12px;border-radius:12px;border:1px solid ${c.on ? 'var(--g)' : 'var(--line2)'};background:${c.on ? 'rgba(46,229,157,.14)' : 'var(--fill)'};color:var(--ink);font-size:13px;font-weight:800;cursor:pointer`)}>{c.label}</button>)}</div>
+      </div>
+    </div> });
   if (places) rows.push({ key: 'places', icon: 'ph-map-pin-plus', title: t('Places'), value: v.c.to, body: places });
   if (v.homeStop) rows.push({ key: 'home', icon: 'ph-arrow-u-up-left', title: t('A day on the way home'), value: v.homeStop.current || t('None'), body: v.homeStop.current
     ? <button onClick={v.homeStop.remove} style={css(small)}><i className="ph-bold ph-x" />{t('Remove {place}', { place: v.homeStop.current })}</button>

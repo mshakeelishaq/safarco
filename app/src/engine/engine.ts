@@ -47,6 +47,10 @@ export interface TripState {
   abroad?: boolean;
   /** From abroad, SafarCo picks the arrival airport that suits the destination (until the traveller picks one). */
   airAuto?: boolean;
+  /** From abroad: full days in the arrival city before the trip (e.g. 2 days in Lahore). */
+  cityDays?: number;
+  /** From abroad: the airport to fly home from, when it isn't the arrival one (land in Lahore, fly home from Islamabad). */
+  flyOut?: string | null;
   /** Another road the traveller picked over the fastest (GT Road instead of the M-2), for this destination and city. */
   roadPick?: RoadPick | null;
 }
@@ -668,8 +672,47 @@ function planFor(s: TripState): Plan {
   try { return s.abroad ? abroadPlan(s) : planOf(s); } finally { SEEN = outer; }
 }
 
-/** Flying in from abroad: a day to land and rest in the arrival city, the trip from there, and the flight home from it. */
+const AIR_CODE: Record<string, string> = { Islamabad: 'ISB', Lahore: 'LHR', Karachi: 'KHI' };
+const CITY_ID: Record<string, string> = { Islamabad: 'islamabad', Lahore: 'lahore', Karachi: 'karachi' };
+/** From abroad: the airport the trip ends at (the arrival one unless the traveller picked another). */
+export const flyOutOf = (s: { abroad?: boolean; origin: string | null; flyOut?: string | null }) => s.abroad && s.flyOut && AIR_IN.includes(s.flyOut) && s.flyOut !== s.origin ? s.flyOut : s.origin;
+/** From abroad: days in the arrival city first, kept to what the trip has room for. */
+export const cityDaysOf = (s: { abroad?: boolean; origin: string | null; cityDays?: number; corridor: string }) =>
+  s.abroad && s.origin && CITY_ID[s.origin] && CITY_ID[s.origin] !== s.corridor ? Math.max(0, Math.min(5, Math.round(s.cityDays || 0))) : 0;
+/** Between two arrival cities: by air from or to Karachi, by road between Lahore and Islamabad. */
+const byAir = (a: string, b: string) => a === 'Karachi' || b === 'Karachi';
+export const hopFare = (a: string, b: string) => FARES[a]?.[AIR_CODE[b]] || FARES[b]?.[AIR_CODE[a]] || 24000;
+/** Days the city stay and the move to the other airport add to a trip from abroad. */
+export const abroadExtraDays = (s: TripState) => cityDaysOf(s) + (flyOutOf(s) !== s.origin ? 1 : 0);
+
+/** Flying in from abroad, with days in the arrival city first and/or the flight home from another airport. */
 function abroadPlan(s: TripState): Plan {
+  const A = s.origin || 'Islamabad', B = flyOutOf(s) || A, n = cityDaysOf(s);
+  if (!n && B === A) return abroadCore(s);
+  const m = mon(s), shiftBy = (r: Record<number, number> | undefined, k: number) => r && Object.fromEntries(Object.entries(r).map(([d, v]) => [+d - k, v] as const).filter(([d]) => d >= 0));
+  const land = abroadCore({ ...s, cityDays: 0, flyOut: null, days: 1 }).days[0], first = { ...land, stops: land.stops.filter(x => x.kind !== 'plane' || !/home/i.test(x.label)) }, pre: PlanDay[] = [first];
+  if (n) {
+    const C = DST(CITY_ID[A]);
+    pre.push(...exploreDays(C, m, n, s.tier, null, 1, s.departAt, undefined, undefined, 0).map(d => ({ ...d, title: d.title || t('Explore {place}', { place: A }) })));
+    pre[0] = { ...pre[0], meta: t('Rest after the flight · {n} days in {city} next', { n, city: A }) };
+  }
+  if (B !== A) {
+    const air = byAir(A, B), road = air ? null : trip(CITY_ID[B], A, m);
+    pre.push(air
+      ? { kind: 'transfer', title: t('{from} → {to} by air', { from: A, to: B }), meta: t('About 2 h flight'), note: t('Your flight home leaves from {city}, so the trip goes on from there.', { city: B }), stay: stayAt(AIR_CODE[B], s.corridor, s.tier, false),
+        stops: [{ time: '8:00 am', kind: 'go', label: t('{airport} airport', { airport: A }), note: t('Check in 90 minutes before departure') }, { time: '9:30 am', kind: 'plane', label: t('Fly to {place}', { place: B }), note: '' }, { time: '12:00 pm', kind: 'bed', label: t('Transfer to your stay'), note: '' }] }
+      : { kind: 'transfer', title: t('{from} → {to} by road', { from: A, to: B }), meta: t('{km} km on the motorway · about {time}', { km: road!.kmStr, time: dur(road!.hours) }), note: t('Your flight home leaves from {city}, so the trip goes on from there.', { city: B }), stay: stayAt(AIR_CODE[B], s.corridor, s.tier, false),
+        stops: [{ time: '9:00 am', kind: 'go', label: t('Leave {place}', { place: A }), note: t('By car with driver, or the Daewoo coach') }, { time: '', kind: 'food', label: t('Lunch'), note: t('Bhera service area on the M-2') }, { time: clock(9 + road!.hours + 0.75), kind: 'bed', label: t('Arrive {place}', { place: B }), note: '' }] });
+  }
+  // The rest is the trip from the airport you fly home from; its own landing day is the last day above.
+  const k = pre.length - 1, core = abroadCore({ ...s, origin: B, airAuto: false, cityDays: 0, flyOut: null, days: Math.max(2, s.days - k), startDate: isoOff(s.startDate, k), departAt: shiftBy(s.departAt, k) });
+  const days = [...pre, ...core.days.slice(1)];
+  days.forEach((d, i) => { d.num = i + 1; d.date = dayLabel(s.startDate, i); d.iso = isoOff(s.startDate, i); });
+  return { ...core, days, total: days.length };
+}
+
+/** Flying in from abroad: a day to land and rest in the arrival city, the trip from there, and the flight home from it. */
+function abroadCore(s: TripState): Plan {
   const o = cityOr(s.origin), m = mon(s), D = DST(s.corridor), here = !circuit(s) && trip(s.corridor, s.origin, m).hours < 0.5;
   const node = Object.keys(NODE_INFO).find(k => NODE_INFO[k][0] === o.n);
   const stay: Stay = here ? stayAt(null, s.corridor, s.tier, true) : node ? stayAt(node, s.corridor, s.tier, false)
@@ -824,6 +867,19 @@ export function roomPlan(o: Pick<TripState, 'adults' | 'kids' | 'elders' | 'grou
 
 export function costFor(o: TripState): Cost { return withPick(o, () => costOf(o)); }
 function costOf(o: TripState): Cost {
+  // From abroad with days in the arrival city first or the flight home from another airport: the trip from that airport, plus the hop and the days.
+  if (o.abroad && abroadExtraDays(o)) {
+    const A = o.origin!, B = flyOutOf(o)!, n = cityDaysOf(o), r = costFor({ ...o, origin: B, airAuto: false, cityDays: 0, flyOut: null });
+    const P = (o.adults ?? o.groupSize ?? 2) + (o.elders || 0), K = o.kids || 0, rows = [...r.rows];
+    if (B !== A) rows.unshift(byAir(A, B)
+      ? { icon: 'ph-airplane-tilt', label: 'To your flight home', detail: t('{from} → {to} by air · {price} one way (tentative)', { from: A, to: B, price: fmt(hopFare(A, B)) }), val: hopFare(A, B) * (P + K * 0.75) }
+      : VEH[o.vehicle].rate
+        ? (() => { const hop = trip(CITY_ID[B], A, mon(o)), v = VEH[o.vehicle], l = hop.km / (v.mileage || 1); return { icon: v.icon, label: 'To your flight home', detail: t('{from} → {to} in your hired vehicle · {litres} L fuel', { from: A, to: B, litres: fmtN(l) }), val: l * pumpPrice(v.diesel) * vehiclesFor(o, v) }; })()
+        : { icon: 'ph-bus', label: 'To your flight home', detail: t('{from} → {to} by coach · {price} per person', { from: A, to: B, price: fmt(coachFare(trip(CITY_ID[B], A, mon(o)))) }), val: coachFare(trip(CITY_ID[B], A, mon(o))) * (P + K * 0.5) });
+    if (n) rows.unshift({ icon: 'ph-buildings', label: 'City days', detail: n === 1 ? t('1 day in {city}: taxis and entry tickets', { city: A }) : t('{n} days in {city}: taxis and entry tickets', { n, city: A }), val: n * 3000 * Math.max(1, Math.ceil((P + K) / 4)) });
+    const minDays = r.minDays + abroadExtraDays(o);
+    return { ...r, rows, total: rows.reduce((a, x) => a + x.val, 0), minDays, ok: r.ok && o.days >= minDays };
+  }
   // Flying north after landing in Lahore or Karachi: the trip from Islamabad, plus getting there and back, and a day for it.
   if (viaIsb(o)) {
     const r = costFor({ ...o, origin: 'Islamabad', hop: true } as TripState), P = (o.adults ?? o.groupSize ?? 2) + (o.elders || 0), K = o.kids || 0, from = o.origin!;
@@ -888,7 +944,7 @@ function costOf(o: TripState): Cost {
 }
 
 /** Free days at the destination once driving (or flying) days are taken out. */
-export const freeDays = (o: TripState, c: Trip): number => { if (o.abroad) return Math.max(0, freeDays({ ...o, abroad: false, origin: viaIsb(o) ? 'Islamabad' : o.origin }, viaIsb(o) ? trip(o.corridor, 'Islamabad', mon(o)) : c) - 1 - (viaIsb(o) ? 1 : 0)); const L = circuit(o); return L ? Math.max(0, o.days - L.legDays) : o.vehicle === 'air' && airFor(o.corridor, o.origin) ? Math.max(0, o.days - 2) : Math.max(0, o.days - 2 * c.legDays); };
+export const freeDays = (o: TripState, c: Trip): number => { if (o.abroad && abroadExtraDays(o)) { const B = flyOutOf(o)!; return Math.max(0, freeDays({ ...o, origin: B, airAuto: false, cityDays: 0, flyOut: null }, trip(o.corridor, B, mon(o))) - abroadExtraDays(o)); } if (o.abroad) return Math.max(0, freeDays({ ...o, abroad: false, origin: viaIsb(o) ? 'Islamabad' : o.origin }, viaIsb(o) ? trip(o.corridor, 'Islamabad', mon(o)) : c) - 1 - (viaIsb(o) ? 1 : 0)); const L = circuit(o); return L ? Math.max(0, o.days - L.legDays) : o.vehicle === 'air' && airFor(o.corridor, o.origin) ? Math.max(0, o.days - 2) : Math.max(0, o.days - 2 * c.legDays); };
 /** Local jeep trips needed for places that are in the plan this month. */
 export function plannedJeeps(o: TripState, c: Trip, M: number): Jeep[] {
   const L = circuit(o);
