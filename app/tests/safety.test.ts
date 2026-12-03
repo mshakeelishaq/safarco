@@ -94,3 +94,23 @@ describe('calendar reminders', () => {
     expect(googleCalUrl(trip)).toContain('dates=20270509T200000%2F20270509T201500');
   });
 });
+
+import { readSnow, snowAdvice } from '../src/weather/snow';
+describe('snow watch', () => {
+  const j = (cm: number[]) => ({ daily: { time: cm.map((_, i) => `2027-01-${String(4 + i).padStart(2, '0')}`), snowfall_sum: cm, temperature_2m_min: cm.map(() => -2) } });
+  it('finds snowy spells and suggests the day after', () => {
+    // Mon 4 Jan … : snow Wed 6 and Thu 7
+    const a = snowAdvice(readSnow(j([0, 0, 3, 4, 0, 0, 0, 0])));
+    expect(a.spells).toEqual([{ from: '2027-01-06', to: '2027-01-07', cm: 7 }]);
+    expect(a.best!.iso).toBe('2027-01-08');
+  });
+  it('waits two days after heavy snow, and skips weekends where they are busy', () => {
+    const a = snowAdvice(readSnow(j([0, 0, 0, 20, 0, 0, 0, 0, 0])), true);
+    // heavy snow Thu 7 → Sat 9 → moved to Mon 11
+    expect(a.best!.iso).toBe('2027-01-11');
+    expect(a.best!.moved).toBe(true);
+  });
+  it('says nothing when no snow is forecast', () => {
+    expect(snowAdvice(readSnow(j([0, 0.4, 0, 0]))).best).toBeNull();
+  });
+});

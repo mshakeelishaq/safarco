@@ -30,6 +30,7 @@ import { Onboarding } from './components/Onboarding';
 import { TripTab } from './components/TripTab';
 import { LIVE, fxFetch, geoSearch, placesFetch, placesKey, placesUrl, reverseGeo, routeFetch, routeUrl, wikiFetch } from './engine/live';
 import { allUrls, fetchWeather } from './weather/route';
+import { fetchSnow } from './weather/snow';
 import { mapsQ, mon } from './engine/format';
 import { bestAirport, liveRoadKey, loopRoad, roadVia, setRoutePick, trip, usualDays } from './engine/engine';
 import { DESTS, NODES } from './engine/data';
@@ -410,6 +411,9 @@ export function App() {
   // Weather along the route: hourly forecast, passes, typical weather and air quality.
   const wxUrls = s.screen === 'app' ? allUrls(view.wPlan).join(' ') : '';
   useEffect(() => { if (wxUrls) fetchWeather(view.wPlan); }, [wxUrls]);
+  // Snow watch at winter places: the next 16 days of snow.
+  const snowU = s.screen === 'app' ? view.snowWatch?.url || '' : '';
+  useEffect(() => { if (snowU) fetchSnow(snowU); }, [snowU]);
 
   // Fuel pumps along the road (only for trips in your own or a rented vehicle, once the road has loaded).
   const fuelKeys = view.fuelPoints.map(p => placesKey('fuel', p.lat, p.lon)).join(' ');

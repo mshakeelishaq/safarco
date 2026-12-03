@@ -263,8 +263,27 @@ export function TripTab({ v, api }: { v: View; api: Api }) {
             <h2 style={css('margin:0;font-size:16px;font-weight:800')}>{t('Your route, day by day')}</h2>
             <div style={css('font-size:12px;color:var(--mute);font-weight:600;margin-top:4px;line-height:1.45')}>{plan.via}</div>
           </div>
+          {/* Snow watch: when snow is expected in the next 16 days, and the day to arrive. */}
+          {v.snowWatch && !v.snowWatch.loading && v.snowWatch.strip.length > 0 && <section aria-label={t('Snow watch')} style={css('margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.10);border:1px solid rgba(91,184,245,.4)')}>
+            <div style={css('display:flex;align-items:center;gap:8px')}><i className="ph-fill ph-snowflake" style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{t('Snow watch · next 16 days')}</span></div>
+            <div role="img" aria-label={v.snowWatch.summary} style={css('display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin-top:10px;align-items:end')}>
+              {v.snowWatch.strip.map(d => <div key={d.key} style={css('display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0')}>
+                <span style={css(`font-size:9px;font-weight:800;color:${d.snow ? '#3B8DFF' : 'transparent'}`)}>{d.cm || ''}</span>
+                <div style={css(`width:100%;max-width:16px;height:${d.snow ? Math.min(40, 8 + d.cm * 1.6) : 3}px;border-radius:4px;background:${d.snow ? (d.heavy ? '#3B8DFF' : '#8CC8F5') : 'var(--line2)'};${d.best ? 'outline:2px solid var(--g);outline-offset:1px;' : ''}`)} />
+                <span style={css(`font-size:9px;font-weight:${d.mine ? 900 : 700};color:${d.mine ? 'var(--ink)' : 'var(--mute)'}`)}>{d.date}</span>
+              </div>)}
+            </div>
+            <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:10px;line-height:1.45')}>{v.snowWatch.summary}</div>
+            {v.snowWatch.yours && <div style={css('font-size:12px;font-weight:700;color:var(--cor);margin-top:6px;line-height:1.45')}>{v.snowWatch.yours}</div>}
+            {v.snowWatch.best && <div style={css('font-size:12px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.45')}>{v.snowWatch.best.cta ? v.snowWatch.best.text : <><i className="ph-fill ph-check-circle" style={css('color:var(--g)')} /> {t('Your dates match: you arrive the day after the snow.')}</>}</div>}
+            <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-top:10px')}>
+              {v.snowWatch.best?.cta && <button onClick={v.snowWatch.best.apply} style={css('min-height:38px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;cursor:pointer')}>{v.snowWatch.best.cta}</button>}
+              {v.snowWatch.tips && <button onClick={v.snowWatch.tips} style={css('min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer')}>{t('Snow precautions')}</button>}
+            </div>
+            <div style={css('font-size:10px;font-weight:600;color:var(--mute);margin-top:8px')}>{t('Snow forecasts are good 3 to 5 days ahead; further out they can change. Open-Meteo.')}</div>
+          </section>}
           {/* Snow on the mountain roads in your own car: a 4x4 with a local driver is one tap away. */}
-          {v.snow && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.12);border:1px solid rgba(91,184,245,.45)')}>
+          {v.snow?.own && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.12);border:1px solid rgba(91,184,245,.45)')}>
             <i className="ph-fill ph-snowflake" style={css('font-size:22px;color:#3B8DFF;flex:none')} />
             <div style={css('flex:1;min-width:180px')}>
               <div style={css('font-size:13px;font-weight:800;line-height:1.35')}>{v.snow.title}</div>
