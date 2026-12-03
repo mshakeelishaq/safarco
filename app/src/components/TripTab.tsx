@@ -106,6 +106,41 @@ export const Footer = () => (
   <div style={css('font-size:11px;font-weight:600;color:var(--mute);line-height:1.5;padding:0 6px')}>{t('Mountain roads, passes and prices change quickly. Check road status with local police or NHA before you leave.')} <a href="/terms">{t('Terms')}</a> · <a href="/privacy">{t('Privacy')}</a> · <a href={IG_MESSAGE} target="_blank" rel="noopener" style={css('font-weight:800;color:var(--g)')}>{t('Contact us')}</a> · <a href={IG_PROFILE} target="_blank" rel="noopener" style={css('display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none')}><i className="ph-bold ph-instagram-logo" />© {IG_HANDLE}</a></div>
 );
 
+/** Snow on this trip, in one place: the next 7 days of snow and the day to arrive, a 4x4 with a local driver if you drive yourself, and the precautions, opened right here. */
+function SnowCard({ v }: { v: View }) {
+  const [open, setOpen] = useState(false), w = v.snowWatch && !v.snowWatch.loading && v.snowWatch.strip.length ? v.snowWatch : null, own = v.snow?.own ? v.snow : null, tips = v.snowTips;
+  if (!w && !own) return null;
+  const btn = (dark: boolean) => css(`min-height:38px;padding:0 14px;border-radius:12px;border:${dark ? '0' : '1px solid var(--line2)'};background:${dark ? 'var(--ink)' : 'var(--fill)'};color:${dark ? 'var(--bg)' : 'var(--ink)'};font-size:12px;font-weight:800;cursor:pointer`);
+  return (
+    <section aria-label={t('Snow')} style={css('margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.10);border:1px solid rgba(91,184,245,.4)')}>
+      <div style={css('display:flex;align-items:center;gap:8px')}><i className="ph-fill ph-snowflake" style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{w ? t('Snow · next 7 days') : own!.title}</span></div>
+      {w && <>
+        <div role="img" aria-label={w.summary} style={css('display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;align-items:end')}>
+          {w.strip.map(d => <div key={d.key} style={css('display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0')}>
+            <span style={css(`font-size:10px;font-weight:800;color:${d.snow ? '#3B8DFF' : 'transparent'}`)}>{d.cm ? t('{n} cm', { n: d.cm }) : '·'}</span>
+            <div style={css(`width:100%;max-width:28px;height:${d.snow ? Math.min(40, 8 + d.cm * 1.6) : 3}px;border-radius:5px;background:${d.snow ? (d.heavy ? '#3B8DFF' : '#8CC8F5') : 'var(--line2)'};${d.best ? 'outline:2px solid var(--g);outline-offset:1px;' : ''}`)} />
+            <span style={css(`font-size:10px;font-weight:${d.mine ? 900 : 700};color:${d.mine ? 'var(--ink)' : 'var(--mute)'}`)}>{d.day} {d.date}</span>
+          </div>)}
+        </div>
+        <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:10px;line-height:1.45')}>{w.summary}</div>
+        {w.yours && <div style={css('font-size:12px;font-weight:700;color:var(--cor);margin-top:6px;line-height:1.45')}>{w.yours}</div>}
+        {w.best && <div style={css('font-size:12px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.45')}>{w.best.cta ? w.best.text : <><i className="ph-fill ph-check-circle" style={css('color:var(--g)')} /> {t('Your dates match: you arrive the day after the snow.')}</>}</div>}
+        {w.later && <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:6px;line-height:1.45')}>{w.later}</div>}
+      </>}
+      {own && <div style={css(`font-size:12px;font-weight:600;color:var(--ink2);line-height:1.45;${w ? 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(91,184,245,.35)' : 'margin-top:6px'}`)}>{own.text}</div>}
+      <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-top:10px')}>
+        {w?.best?.cta && <button onClick={w.best.apply} style={btn(true)}>{w.best.cta}</button>}
+        {own && <button onClick={own.apply} style={btn(!w?.best?.cta)}>{own.cta}</button>}
+        {tips && <button onClick={() => setOpen(!open)} aria-expanded={open} style={btn(false)}>{open ? t('Hide precautions') : t('Snow precautions')}</button>}
+      </div>
+      {open && tips && <div style={css('display:flex;flex-direction:column;gap:9px;margin-top:12px')}>
+        {tips.map(x => <div key={x.icon} style={css('display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:600;color:var(--ink2);line-height:1.45')}><i className={`ph-fill ${x.icon}`} style={css(`font-size:17px;flex:none;margin-top:1px;color:${x.icon === 'ph-warning' ? 'var(--cor)' : '#3B8DFF'}`)} /><span>{x.text}</span></div>)}
+      </div>}
+      {w && <div style={css('font-size:10px;font-weight:600;color:var(--mute);margin-top:10px')}>{t('Snow forecasts are good about a week ahead, best 3 to 5 days. Open-Meteo, at {place}’s height.', { place: w.place })}</div>}
+    </section>
+  );
+}
+
 /** Back to the SafarCo website, from every tab of a trip. `dark` is for over a photo. */
 export const HomeLink = ({ dark }: { dark?: boolean }) => (
   <a href="/?home" aria-label={t('SafarCo website')} style={css(`pointer-events:auto;text-shadow:none;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 12px 0 7px;border-radius:15px;border:1px solid ${dark ? 'rgba(255,255,255,.4)' : 'var(--line2)'};background:${dark ? 'rgba(0,0,0,.28)' : 'var(--fill2)'};backdrop-filter:blur(12px);color:${dark ? '#fff' : 'var(--ink)'};font-size:13px;font-weight:800;text-decoration:none`)}><img src="/icon-192.png" alt="" style={css('width:30px;height:30px;border-radius:9px')} />{t('Home')}</a>
@@ -263,37 +298,8 @@ export function TripTab({ v, api }: { v: View; api: Api }) {
             <h2 style={css('margin:0;font-size:16px;font-weight:800')}>{t('Your route, day by day')}</h2>
             <div style={css('font-size:12px;color:var(--mute);font-weight:600;margin-top:4px;line-height:1.45')}>{plan.via}</div>
           </div>
-          {/* Snow watch: when snow is expected in the next 16 days, and the day to arrive. */}
-          {v.snowWatch && !v.snowWatch.loading && v.snowWatch.strip.length > 0 && <section aria-label={t('Snow watch')} style={css('margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.10);border:1px solid rgba(91,184,245,.4)')}>
-            <div style={css('display:flex;align-items:center;gap:8px')}><i className="ph-fill ph-snowflake" style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{t('Snow watch · next 16 days')}</span></div>
-            <div role="img" aria-label={v.snowWatch.summary} style={css('display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin-top:10px;align-items:end')}>
-              {v.snowWatch.strip.map(d => <div key={d.key} style={css('display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0')}>
-                <span style={css(`font-size:9px;font-weight:800;color:${d.snow ? '#3B8DFF' : 'transparent'}`)}>{d.cm || ''}</span>
-                <div style={css(`width:100%;max-width:16px;height:${d.snow ? Math.min(40, 8 + d.cm * 1.6) : 3}px;border-radius:4px;background:${d.snow ? (d.heavy ? '#3B8DFF' : '#8CC8F5') : 'var(--line2)'};${d.best ? 'outline:2px solid var(--g);outline-offset:1px;' : ''}`)} />
-                <span style={css(`font-size:9px;font-weight:${d.mine ? 900 : 700};color:${d.mine ? 'var(--ink)' : 'var(--mute)'}`)}>{d.date}</span>
-              </div>)}
-            </div>
-            <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:10px;line-height:1.45')}>{v.snowWatch.summary}</div>
-            {v.snowWatch.yours && <div style={css('font-size:12px;font-weight:700;color:var(--cor);margin-top:6px;line-height:1.45')}>{v.snowWatch.yours}</div>}
-            {v.snowWatch.best && <div style={css('font-size:12px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.45')}>{v.snowWatch.best.cta ? v.snowWatch.best.text : <><i className="ph-fill ph-check-circle" style={css('color:var(--g)')} /> {t('Your dates match: you arrive the day after the snow.')}</>}</div>}
-            <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-top:10px')}>
-              {v.snowWatch.best?.cta && <button onClick={v.snowWatch.best.apply} style={css('min-height:38px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;cursor:pointer')}>{v.snowWatch.best.cta}</button>}
-              {v.snowWatch.tips && <button onClick={v.snowWatch.tips} style={css('min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer')}>{t('Snow precautions')}</button>}
-            </div>
-            <div style={css('font-size:10px;font-weight:600;color:var(--mute);margin-top:8px')}>{t('Snow forecasts are good 3 to 5 days ahead; further out they can change. Open-Meteo.')}</div>
-          </section>}
-          {/* Snow on the mountain roads in your own car: a 4x4 with a local driver is one tap away. */}
-          {v.snow?.own && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.12);border:1px solid rgba(91,184,245,.45)')}>
-            <i className="ph-fill ph-snowflake" style={css('font-size:22px;color:#3B8DFF;flex:none')} />
-            <div style={css('flex:1;min-width:180px')}>
-              <div style={css('font-size:13px;font-weight:800;line-height:1.35')}>{v.snow.title}</div>
-              <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:2px;line-height:1.45')}>{v.snow.text}</div>
-            </div>
-            <div style={css('display:flex;gap:8px;flex-wrap:wrap')}>
-              <button onClick={v.snow.apply} style={css('flex:none;min-height:38px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800;cursor:pointer')}>{v.snow.cta}</button>
-              <button onClick={() => api.set({ tab: 'prepare' })} style={css('flex:none;min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:var(--fill);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer')}>{t('Driving yourself? Snow tips')}</button>
-            </div>
-          </div>}
+          {/* Snow: the week's forecast and the day to arrive, the 4x4 suggestion, and the precautions, in one card. */}
+          <SnowCard v={v} />
           {/* Planned the way people drive (long days); the relaxed version is one tap away. */}
           {v.relax && <div style={css('display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.4)')}>
             <i className="ph-fill ph-steering-wheel" style={css('font-size:20px;color:var(--amb2);flex:none')} />

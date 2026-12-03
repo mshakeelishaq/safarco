@@ -1,5 +1,6 @@
-// Snow watch: when snow is expected at a winter place in the next 16 days, and the days to go.
-// Open-Meteo's daily snowfall at the place's real height. Forecasts are good 3 to 5 days ahead; further out they change.
+// Snow watch: when snow is expected at a winter place in the next 7 days, and the day to go.
+// Open-Meteo's daily snowfall at the place's real height. Snow forecasts hold about a week (best 3 to 5 days);
+// days 8 to 16 were too often wrong in mountain valleys, so they aren't shown.
 import { liveFetch } from '../engine/live';
 import { isoOff } from '../engine/format';
 
@@ -11,7 +12,7 @@ export const snowSeason = (iso: string) => [11, 12, 1, 2, 3].includes(+iso.slice
 export const BUSY_WEEKENDS = new Set(['murree', 'nathia', 'malam']);
 
 export const snowUrl = (lat: number, lon: number, ft: number) =>
-  `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&elevation=${Math.round(ft * 0.3048)}&daily=snowfall_sum,temperature_2m_min&forecast_days=16&timezone=Asia%2FKarachi`;
+  `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&elevation=${Math.round(ft * 0.3048)}&daily=snowfall_sum,temperature_2m_min&forecast_days=7&timezone=Asia%2FKarachi`;
 export const fetchSnow = (url: string) => liveFetch('rw', url, url, j => j);
 
 export interface SnowDay { iso: string; cm: number; lo: number | null }

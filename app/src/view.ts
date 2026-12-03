@@ -998,15 +998,6 @@ export function buildView(s: AppState, api: Api) {
     };
   })();
 
-  // ---- Snow on mountain roads in your own car: suggest a 4x4 with a local driver, and how to drive if you still go ----
-  const snow = view.isAir || !view.wx.snowy || !(c.mtnKm > 0) ? null : {
-    own: ['sedan', 'suv', 'bike'].includes(s.vehicle),
-    title: t('Snow likely on your mountain roads'),
-    text: t('Snow and ice are hard for drivers who don’t drive them every winter. Many travellers hire a 4x4 with a local driver, or park and take a local jeep for the snowy part.'),
-    cta: t('Hire a 4x4 with driver'),
-    apply: () => set({ vehicle: 'rent4x4', toast: t('Changed to a hired 4x4 with driver. You can change it back in the trip settings.') }),
-    tips: SNOW_TIPS()
-  };
   function SNOW_TIPS() { return [
       ['ph-snowflake', t('Carry snow chains and practise fitting them once before you go. Shops in the last towns before the snow sell or rent them.')],
       ['ph-sun-horizon', t('Drive in daylight only. Roads freeze after sunset, so be at your hotel before dark.')],
@@ -1022,7 +1013,7 @@ export function buildView(s: AppState, api: Api) {
     const Dw = DST(s.corridor), today = isoAdd(0);
     if ((Dw.ft || 0) < SNOW_FT || !snowSeason(today)) return null;
     const url = snowUrl(Dw.lat, Dw.lon, Dw.ft || 0), e = LIVE.rw[url];
-    if (!e || e.status !== 'ok') return { url, loading: !e || e.status === 'loading', place: Dw.name, strip: [], summary: '', best: null, yours: '', tips: null };
+    if (!e || e.status !== 'ok') return { url, loading: !e || e.status === 'loading', place: Dw.name, strip: [], summary: '', best: null, yours: '', later: '' };
     const days = readSnow(e.data), adv = snowAdvice(days, BUSY_WEEKENDS.has(s.corridor));
     const end = isoOff(s.startDate, s.days - 1), mine = days.filter(d => d.cm >= 1 && d.iso >= s.startDate && d.iso <= end);
     const short = (iso: string) => dayLabel(iso, 0).split(' ').slice(0, 3).join(' ');
@@ -1035,7 +1026,9 @@ export function buildView(s: AppState, api: Api) {
       strip: days.map(d => ({ key: d.iso, day: dayLabel(d.iso, 0).split(' ')[0].slice(0, 2), date: d.iso.slice(8).replace(/^0/, ''), cm: Math.round(d.cm), snow: d.cm >= 1, heavy: d.cm >= 10,
         mine: d.iso >= s.startDate && d.iso <= end, best: !!b && d.iso === b.iso })),
       summary: adv.spells.length ? t('Snow expected at {place}: {when}.', { place: Dw.name, when: adv.spells.slice(0, 3).map(x => t('{days} (about {cm} cm)', { days: span(x), cm: x.cm })).join(', ') })
-        : t('No snow in the forecast at {place} for the next 16 days.', { place: Dw.name }),
+        : t('No snow in the forecast at {place} for the next 7 days.', { place: Dw.name }),
+      // Trips more than a week away: too early for a snow forecast.
+      later: s.startDate > isoOff(today, 6) ? t('Your trip is more than a week away: too early to say if it will snow then. Check again a few days before.') : '',
       best: b ? {
         text: [b.heavy ? t('Arrive {date}: two days after heavy snow, when the roads have been cleared.', { date: short(b.iso) }) : t('Arrive {date}: the day after the snow stops. Fresh snow, and roads being cleared.', { date: short(b.iso) }),
           b.moved ? t('A weekday: weekends here bring traffic jams in snow.') : '', b.intoNext ? t('More snow may follow that day, so keep a day spare.') : ''].filter(Boolean).join(' '),
@@ -1043,10 +1036,18 @@ export function buildView(s: AppState, api: Api) {
         apply: () => { const st = isoOff(b.iso, -reach); set({ startDate: st < today ? today : st, dayOpen: null, toast: t('Dates moved: you reach {place} on {date}.', { place: Dw.name, date: short(b.iso) }) }); }
       } : null,
       yours: mine.length ? t('Snow on your dates: {days}. Don’t drive while it snows hard, start early, be off the road by dark, and carry chains.', { days: mine.map(d => t('{day} ({cm} cm)', { day: short(d.iso), cm: Math.round(d.cm) })).join(', ') }) : '',
-      tips: mine.length || snow ? () => set({ tab: 'prepare' }) : null
     };
   })();
 
+  // ---- Snow on mountain roads in your own car: suggest a 4x4 with a local driver, and how to drive if you still go ----
+  const snow = view.isAir || !(view.wx.snowy || snowWatch?.yours) || !(c.mtnKm > 0) ? null : {
+    own: ['sedan', 'suv', 'bike'].includes(s.vehicle),
+    title: t('Snow likely on your mountain roads'),
+    text: t('Snow and ice are hard for drivers who don’t drive them every winter. Many travellers hire a 4x4 with a local driver, or park and take a local jeep for the snowy part.'),
+    cta: t('Hire a 4x4 with driver'),
+    apply: () => set({ vehicle: 'rent4x4', toast: t('Changed to a hired 4x4 with driver. You can change it back in the trip settings.') }),
+    tips: SNOW_TIPS()
+  };
   const lessDays = s.sheet === 'lessdays' && s.days > 1 ? (() => {
     const days = s.days - 1, places = L ? L.order : [s.corridor], items: { key: string; icon: string; title: string; sub: string; apply: () => void }[] = [];
     // Going down by more than one day: each choice takes one out, and the sheet asks again until the trip is that long.

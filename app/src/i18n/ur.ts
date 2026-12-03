@@ -2524,4 +2524,10 @@ export const UR: Record<string, string> = {
   "Snow on your dates: {days}. Don’t drive while it snows hard, start early, be off the road by dark, and carry chains.": "Aap ki tareekhon par barf: {days}. Tez barf mein gaari na chalayein, jaldi niklein, andhere se pehle sarak se utar jayein, aur chains saath rakhein.",
   "{day} ({cm} cm)": "{day} ({cm} cm)",
   "Your dates match: you arrive the day after the snow.": "Aap ki tareekhein theek hain: aap barf ke agle din pohanchein ge.",
+  "Snow · next 7 days": "Barf · agle 7 din",
+  "{n} cm": "{n} cm",
+  "Hide precautions": "Ehtiyaat chhupayein",
+  "Snow forecasts are good about a week ahead, best 3 to 5 days. Open-Meteo, at {place}’s height.": "Barf ki peshgoi taqreeban ek hafte tak theek hoti hai, sab se behtar 3 se 5 din. Open-Meteo, {place} ki unchai par.",
+  "No snow in the forecast at {place} for the next 7 days.": "Agle 7 din {place} mein barf ki peshgoi nahi.",
+  "Your trip is more than a week away: too early to say if it will snow then. Check again a few days before.": "Aap ka safar ek hafte se zyada door hai: abhi kehna mushkil hai ke tab barf giregi ya nahi. Kuch din pehle dobara dekhein.",
 };

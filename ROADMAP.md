@@ -18,7 +18,7 @@ What it means for SafarCo:
 **Built (3 Dec 2026):** from home too. "Places" now offers big cities on the way (Lahore, Islamabad, Multan…), so Karachi → 2 days in Lahore → Hunza is one tap.
 
 ## Built 3 Dec 2026
-- Snow watch: the next 16 days of snow at winter places (Nov to Mar, 5,000 ft and up), the day to arrive, and precautions when snow falls on your dates.
+- Snow watch: the next 7 days of snow at winter places (Nov to Mar, 5,000 ft and up), the day to arrive, and precautions when snow falls on your dates.
 
 ## Planned
 - Done: Directions on every place.
