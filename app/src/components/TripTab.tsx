@@ -113,7 +113,9 @@ function SnowCard({ v }: { v: View }) {
   const btn = (dark: boolean) => css(`min-height:38px;padding:0 14px;border-radius:12px;border:${dark ? '0' : '1px solid var(--line2)'};background:${dark ? 'var(--ink)' : 'var(--fill)'};color:${dark ? 'var(--bg)' : 'var(--ink)'};font-size:12px;font-weight:800;cursor:pointer`);
   return (
     <section aria-label={t('Snow')} style={css('margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.10);border:1px solid rgba(91,184,245,.4)')}>
-      <div style={css('display:flex;align-items:center;gap:8px')}><i className={`ph-fill ${!w || w.snowy ? 'ph-snowflake' : 'ph-cloud-sun'}`} style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{w ? t('Weather at {place} · next 7 days', { place: w.place }) : own!.title}</span></div>
+      <div style={css('display:flex;align-items:center;gap:8px')}><i className={`ph-fill ${!w || w.snowy ? 'ph-snowflake' : 'ph-cloud-sun'}`} style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{w ? t('Weather at {place} this week', { place: w.place }) : own!.title}</span></div>
+      {w && <div style={css('font-size:12px;font-weight:700;color:var(--mute);margin:2px 0 0 28px')}>{w.range}</div>}
+      {w?.later && <div style={css('display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--card);font-size:12px;font-weight:700;color:var(--ink);line-height:1.45')}><i className="ph-fill ph-calendar-blank" style={css('font-size:16px;color:var(--amb2);flex:none;margin-top:1px')} /><span>{w.later}</span></div>}
       {w && <>
         <div role="img" aria-label={w.summary} style={css('display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px')}>
           {w.strip.map(d => {
@@ -131,7 +133,6 @@ function SnowCard({ v }: { v: View }) {
         {w.summary && <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:10px;line-height:1.45')}>{w.summary}</div>}
         {w.yours && <div style={css('font-size:12px;font-weight:700;color:var(--cor);margin-top:6px;line-height:1.45')}>{w.yours}</div>}
         {w.best && <div style={css('font-size:12px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.45')}>{w.best.cta ? w.best.text : <><i className="ph-fill ph-check-circle" style={css('color:var(--g)')} /> {t('Your dates match: you arrive the day after the snow.')}</>}</div>}
-        {w.later && <div style={css('font-size:12px;font-weight:600;color:var(--ink2);margin-top:6px;line-height:1.45')}>{w.later}</div>}
       </>}
       {own && <div style={css(`font-size:12px;font-weight:600;color:var(--ink2);line-height:1.45;${w ? 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(91,184,245,.35)' : 'margin-top:6px'}`)}>{own.text}</div>}
       <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-top:10px')}>

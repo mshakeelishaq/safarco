@@ -2535,4 +2535,8 @@ export const UR: Record<string, string> = {
   "{n} mm": "{n} mm",
   "{ft} ft": "{ft} ft",
   "Your trip is more than a week away: check the forecast again a few days before.": "Aap ka safar ek hafte se zyada door hai: kuch din pehle mausam dobara dekhein.",
+  "Weather at {place} this week": "Is hafte {place} ka mausam",
+  "This is this week’s weather. Your trip is {from} to {to}: its forecast comes from {date}, so check again then.": "Ye is hafte ka mausam hai. Aap ka safar {from} se {to} tak hai: us ki peshgoi {date} se aaye gi, tab dobara dekhein.",
+  "Want to go sooner?": "Jaldi jana chahte hain?",
+  "Move my trip to {date}": "Mera safar {date} par kar dein",
 };
