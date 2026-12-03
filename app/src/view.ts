@@ -5,7 +5,7 @@ import { P as PR, pumpPrice, PUMP_EXTRA, HIDE_SPOTS, SECURITY_AREAS, riskOf, HAV
 import { FOOD } from './engine/food';
 import { dismissInstall, offerInstallNow, startInstall, wasDismissed } from './install';
 import { foodTipsFor } from './foodtips';
-import { homeStopsFor, drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache, cityDaysOf, abroadExtraDays, flyOutOf } from './engine/engine';
+import { homeStopsFor, drivingDays, planRoadKey, shapeBetween, vehiclesFor, pickAt, roadParts, roadSig, roadsOnlyIn, routeOptions, setRoutePick, type Trip, legClosure, liveRoadKey, AIR_IN, bestAirport, closedOnRoute, flyNorth, viaIsb, DAY_OUT_H, SHORT2_H, MAX_DRIVE_H, plannedJeeps, roomPlan, circuit, sideTrips, dayTripOptions, tripFrom, airFor, babusarClosed, buildPlan, coachFare, configsFor, costFor, freeDays, jeepMatch, jeepsFor, roadFit, scheduledPlaces, seasonInfo, suggestions, trip, type PlanDay, type Suggestion, resetTripCache, winterSwitch, cityDaysOf, abroadExtraDays, flyOutOf } from './engine/engine';
 import { clock, dayLabel, dur, fmt, fmtN, inM, isoAdd, isoOf, isoOff, kShort, mapsQ, mon } from './engine/format';
 /** A driving day this long (hours at the wheel) makes the trip tight: the plan offers a night on the way. */
 const TIGHT_H = 8;
@@ -25,6 +25,7 @@ import { NO_EDITS } from './state';
 import { dropKey, editDay, planKey, type EditedStop } from './edits';
 import { THEMES } from './state';
 import { offlineStale, tilesAlong } from './offline';
+import { WINTER_JEEP_DAY, winterRule } from './engine/winter';
 import { BUSY_WEEKENDS, SNOW_FT, readWeek, snowAdvice, snowData, snowSeason, snowUrl } from './weather/snow';
 /** Mountain road (km) beyond which signal drops for long stretches: Naran and beyond yes, Murree no. */
 const REMOTE_KM = 100;
@@ -1056,6 +1057,22 @@ export function buildView(s: AppState, api: Api) {
     apply: () => set({ vehicle: 'rent4x4', toast: t('Changed to a hired 4x4 with driver. You can change it back in the trip settings.') }),
     tips: SNOW_TIPS()
   };
+  // ---- Winter roads: chains, or park at a town and take a local jeep, or not by road in winter (engine/winter.ts) ----
+  const winterRoad = (() => {
+    const r = view.isAir ? null : winterRule(s.corridor, M, s.vehicle, !!(view.wx.snowy || snowWatch?.yours)); if (!r) return null;
+    const place = DST(s.corridor).name, price = fmt(WINTER_JEEP_DAY), note = r.note ? t(r.note) : '';
+    if (r.kind === 'switch') {
+      const on = !!winterSwitch(s);
+      return { kind: r.kind, title: t('Winter road: local jeep from {town}', { town: r.at! }),
+        text: [on ? t('In your plan: park at {town} and go on to {place} by local jeep, about {price} a day (estimate).', { town: r.at!, place: r.beyond!, price })
+          : t('In winter, drive to {town}, park, and take a local jeep to {place}: the road beyond is steep and icy. About {price} a day for a jeep with driver (estimate).', { town: r.at!, place: r.beyond!, price }), note].filter(Boolean).join(' '),
+        cta: on ? t('Remove the jeep') : t('Add the jeep to my plan'), on,
+        apply: () => set({ winterJeep: !on, dayOpen: null, toast: on ? t('Jeep removed: you drive all the way.') : t('Jeep added from {town}: in your plan and budget.', { town: r.at! }) }) };
+    }
+    if (r.kind === 'chains') return { kind: r.kind, title: t('Winter road: chains'), text: [t('The road to {place} is usually kept open in winter. Carry chains, fit them where it’s icy, and drive in daylight.', { place }), note].filter(Boolean).join(' '), cta: '', on: false, apply: null };
+    return { kind: r.kind, title: r.kind === 'fly' ? t('Winter: better to fly') : t('{place} in winter', { place }), text: note, cta: '', on: false, apply: null };
+  })();
+
   const lessDays = s.sheet === 'lessdays' && s.days > 1 ? (() => {
     const days = s.days - 1, places = L ? L.order : [s.corridor], items: { key: string; icon: string; title: string; sub: string; apply: () => void }[] = [];
     // Going down by more than one day: each choice takes one out, and the sheet asks again until the trip is that long.
@@ -1133,7 +1150,7 @@ export function buildView(s: AppState, api: Api) {
       share: api.shareCard
     };
   })();
-  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop, snow, flights, snowWatch,
+  return { ...view, trip: tripRun, install, overview, moreDays, askAdd, lessDays, roomRate, relax, homeStop, snow, flights, snowWatch, winterRoad,
     /** Driving in snow: for a snowy trip, or snow forecast on its dates. */
     snowTips: snow ? snow.tips : snowWatch?.yours ? SNOW_TIPS() : null };
 }

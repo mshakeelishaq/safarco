@@ -7,6 +7,7 @@ import {
 import { clock, dayLabel, dur, fmt, fmtN, hav, inM, isoOff, mapsQ, mon } from './format';
 import { sunTimes } from './sun';
 import { timeDay, type DayClock } from './timing';
+import { DRIVES, WINTER, WINTER_JEEP_DAY } from './winter';
 import { t } from '../i18n';
 import { LIVE, routeKey } from './live';
 import { wishPlaces, type WishId } from './seasons';
@@ -23,6 +24,8 @@ export interface TripState {
   extra?: string[];
   /** A destination on the way home to spend a day in (the last stop of the trip). */
   homeStop?: string | null;
+  /** Winter: park at the town before the snowy part and take a local jeep (see winter.ts). */
+  winterJeep?: boolean;
   /** Whether `cap` is a real spending limit. Without one, trips are priced, not filtered. */
   capOn?: boolean;
   /** Nearby places the traveller chose to sleep at, instead of seeing them on a day trip from a base. */
@@ -666,7 +669,29 @@ export function seasonInfo(s: TripState, key: string): Note[] {
 }
 
 export interface Plan { days: PlanDay[]; total: number; sunset: number; rec: number; dep: number; late: boolean; hasDrive: boolean; air: AirOption | null; /** A circuit: the days go round a loop, not out and back. */ loop?: boolean }
-export function buildPlan(s: TripState): Plan { return withPick(s, () => planFor(s)); }
+export function buildPlan(s: TripState): Plan { return withPick(s, () => withWinterJeep(s, planFor(s))); }
+
+/** The winter switch the traveller chose: November to March, at a place with a switch town, in a vehicle that parks there. */
+export const winterSwitch = (s: TripState) => { const r = WINTER[s.corridor], m = mon(s);
+  return s.winterJeep && r?.kind === 'switch' && DRIVES.has(s.vehicle) && [11, 12, 1, 2, 3].includes(m) ? r : null; };
+/** Park at the switch town on the way in, and back to the car on the way out. */
+function withWinterJeep(s: TripState, p: Plan): Plan {
+  const r = winterSwitch(s); if (!r) return p;
+  const D = DST(s.corridor), arrive = p.days.findIndex(d => d.stay && d.stay.town === D.town); if (arrive < 0) return p;
+  const out = p.days.findIndex((d, i) => i > arrive && (d.kind === 'return' || !d.stay || d.stay.town !== D.town));
+  const days = p.days.map((d, i) => {
+    if (i === arrive) {
+      // Where the jeep part starts: after the switch town if it's a stop, else before the drive to `before`, else before the last stretch into the place.
+      const st = [...d.stops], bed = st.findIndex(x => x.kind === 'bed'), at = st.findIndex(x => x.label.includes(r.at!)), bf = r.before ? st.findIndex(x => x.label.includes(r.before!)) : -1;
+      const lastDrive = (end: number) => { for (let k = end - 1; k > 0; k--) if (st[k].kind === 'drive') return k; return Math.max(1, end); };
+      const k = at >= 0 ? at + 1 : bf > 0 ? lastDrive(bf) : lastDrive(bed >= 0 ? bed : st.length);
+      st.splice(k, 0, { time: '', kind: 'go', label: t('Park at {town}: local jeep to {place}', { town: r.at!, place: r.beyond! }), note: t('Your car waits at {town}. The road beyond is steep and icy in winter.', { town: r.at! }) });
+      return { ...d, stops: st }; }
+    if (i === out) { const st = [...d.stops], go = st.findIndex(x => x.kind === 'go'); st.splice(go >= 0 ? go + 1 : Math.min(1, st.length), 0, { time: '', kind: 'go', label: t('By jeep back to your car at {town}', { town: r.at! }), note: '' }); return { ...d, stops: st }; }
+    return d;
+  });
+  return { ...p, days };
+}
 function planFor(s: TripState): Plan {
   const outer = SEEN; SEEN = new Set();
   try { return s.abroad ? abroadPlan(s) : planOf(s); } finally { SEEN = outer; }
@@ -935,6 +960,9 @@ function costOf(o: TripState): Cost {
   }
   rows.push({ icon: 'ph-fork-knife', label: 'Meals', detail: `${adults(AD)}${kidTxt('60%')} × ${t('{n} days', { n: o.days })} · ${t('{amount} a person a day', { amount: fmt(tr.meal) })}`, val: tr.meal * o.days * (AD + K * 0.6) });
   if ((L ? L.order.some(k => DST(k).hub !== undefined) : c.hub !== undefined) && o.vehicle !== 'suv' && o.vehicle !== 'rent4x4') { const j = jeepsFor(P); rows.push({ icon: 'ph-jeep', label: 'Local jeep', detail: `Raikot Bridge ⇄ Tato · ${jeeps(j)} × ${fmt(PR.raikotJeep)}`, val: j * PR.raikotJeep }); }
+  // Winter: a local jeep from the switch town for the days beyond it (estimate).
+  const wj = winterSwitch(o);
+  if (wj) { const j = jeepsFor(P), n = Math.min(o.days, freeDays(o, c) + 2); rows.push({ icon: 'ph-jeep', label: 'Winter jeep', detail: t('From {town}: {jeeps} × {n} days × {price} (estimate)', { town: wj.at!, jeeps: jeeps(j), n, price: fmt(WINTER_JEEP_DAY) }), val: j * n * WINTER_JEEP_DAY }); }
   const add = plannedJeeps(o, c, M);
   if (add.length) { const j = jeepsFor(P); rows.push({ icon: 'ph-jeep', label: 'Jeep trips', detail: `${add.map(x => x[1]).join(', ')} · ${jeeps(j)}`, val: add.reduce((a, x) => a + x[3], 0) * j }); }
   if (o.vehicle === 'air' && (o.extra || []).some(k => k !== o.corridor && !sideIds(o).has(k))) { ok = false; why = 'Flights are for one place'; }

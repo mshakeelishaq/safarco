@@ -108,12 +108,14 @@ export const Footer = () => (
 
 /** Snow on this trip, in one place: the next 7 days of snow and the day to arrive, a 4x4 with a local driver if you drive yourself, and the precautions, opened right here. */
 function SnowCard({ v }: { v: View }) {
-  const [open, setOpen] = useState(false), w = v.snowWatch && !v.snowWatch.loading && v.snowWatch.strip.length ? v.snowWatch : null, own = v.snow?.own ? v.snow : null, tips = v.snowTips;
-  if (!w && !own) return null;
+  const [open, setOpen] = useState(false), w = v.snowWatch && !v.snowWatch.loading && v.snowWatch.strip.length ? v.snowWatch : null, wr = v.winterRoad, tips = v.snowTips;
+  // A place with its own winter rule says that; elsewhere, the general 4x4 suggestion for your own car.
+  const own = !wr && v.snow?.own ? v.snow : null;
+  if (!w && !own && !wr) return null;
   const btn = (dark: boolean) => css(`min-height:38px;padding:0 14px;border-radius:12px;border:${dark ? '0' : '1px solid var(--line2)'};background:${dark ? 'var(--ink)' : 'var(--fill)'};color:${dark ? 'var(--bg)' : 'var(--ink)'};font-size:12px;font-weight:800;cursor:pointer`);
   return (
     <section aria-label={t('Snow')} style={css('margin:12px 4px 2px;padding:12px;border-radius:16px;background:rgba(91,184,245,.10);border:1px solid rgba(91,184,245,.4)')}>
-      <div style={css('display:flex;align-items:center;gap:8px')}><i className={`ph-fill ${!w || w.snowy ? 'ph-snowflake' : 'ph-cloud-sun'}`} style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{w ? t('Weather at {place} this week', { place: w.place }) : own!.title}</span></div>
+      <div style={css('display:flex;align-items:center;gap:8px')}><i className={`ph-fill ${!w || w.snowy ? 'ph-snowflake' : 'ph-cloud-sun'}`} style={css('font-size:20px;color:#3B8DFF')} /><span style={css('font-size:14px;font-weight:800')}>{w ? t('Weather at {place} this week', { place: w.place }) : wr ? wr.title : own!.title}</span></div>
       {w && <div style={css('font-size:12px;font-weight:700;color:var(--mute);margin:2px 0 0 28px')}>{w.range}</div>}
       {w?.later && <div style={css('display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px 10px;border-radius:12px;background:var(--card);font-size:12px;font-weight:700;color:var(--ink);line-height:1.45')}><i className="ph-fill ph-calendar-blank" style={css('font-size:16px;color:var(--amb2);flex:none;margin-top:1px')} /><span>{w.later}</span></div>}
       {w && <>
@@ -135,9 +137,14 @@ function SnowCard({ v }: { v: View }) {
         {w.best && <div style={css('font-size:12px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.45')}>{w.best.cta ? w.best.text : <><i className="ph-fill ph-check-circle" style={css('color:var(--g)')} /> {t('Your dates match: you arrive the day after the snow.')}</>}</div>}
       </>}
       {own && <div style={css(`font-size:12px;font-weight:600;color:var(--ink2);line-height:1.45;${w ? 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(91,184,245,.35)' : 'margin-top:6px'}`)}>{own.text}</div>}
+      {wr && <div style={css(`${w ? 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(91,184,245,.35)' : 'margin-top:6px'}`)}>
+        {w && <div style={css('display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800')}><i className={`ph-fill ${wr.kind === 'switch' ? 'ph-jeep' : wr.kind === 'chains' ? 'ph-car-profile' : 'ph-warning'}`} style={css(`color:${wr.kind === 'closed' || wr.kind === 'fly' ? 'var(--cor)' : '#3B8DFF'}`)} />{wr.title}</div>}
+        <div style={css(`font-size:12px;font-weight:${wr.on ? 700 : 600};color:${wr.kind === 'closed' || wr.kind === 'fly' ? 'var(--cor)' : 'var(--ink2)'};line-height:1.45;margin-top:4px`)}>{wr.on && <i className="ph-fill ph-check-circle" style={css('color:var(--g);margin-right:4px')} />}{wr.text}</div>
+      </div>}
       <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-top:10px')}>
         {w?.best?.cta && <button onClick={w.best.apply} style={btn(true)}>{w.best.cta}</button>}
         {own && <button onClick={own.apply} style={btn(!w?.best?.cta)}>{own.cta}</button>}
+        {wr?.apply && <button onClick={wr.apply} style={btn(!w?.best?.cta && !wr.on)}>{wr.cta}</button>}
         {tips && <button onClick={() => setOpen(!open)} aria-expanded={open} style={btn(false)}>{open ? t('Hide precautions') : t('Snow precautions')}</button>}
       </div>
       {open && tips && <div style={css('display:flex;flex-direction:column;gap:9px;margin-top:12px')}>

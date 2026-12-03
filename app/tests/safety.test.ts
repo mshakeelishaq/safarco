@@ -123,3 +123,25 @@ describe('snow watch', () => {
     expect(snowAdvice(readSnow(j([0, 0.4, 0, 0]))).best).toBeNull();
   });
 });
+
+import { winterRule } from '../src/engine/winter';
+describe('winter roads', () => {
+  const base = { ...initialState(), origin: 'Lahore', mode: 'know' as const, dest: 'neelum', corridor: 'neelum', startDate: '2027-01-10', days: 5, vehicle: 'sedan' as const, tier: 'standard' as const };
+  it('knows each place: chains, a jeep from a town, or not in winter', () => {
+    expect(winterRule('neelum', 1, 'sedan')).toMatchObject({ kind: 'switch', at: 'Athmuqam' });
+    expect(winterRule('neelum', 1, 'rent4x4')).toBeNull();
+    expect(winterRule('neelum', 6, 'sedan')).toBeNull();
+    expect(winterRule('neelum', 11, 'sedan', true)).toMatchObject({ kind: 'switch' });
+    expect(winterRule('murree', 1, 'sedan')!.kind).toBe('chains');
+    expect(winterRule('fairy', 1, 'rent4x4')!.kind).toBe('closed');
+  });
+  it('puts the jeep in the plan and the budget when chosen', () => {
+    const p = buildPlan({ ...base, winterJeep: true } as any), stops = p.days.flatMap(d => d.stops.map(x => x.label));
+    expect(stops.some(l => /Park at Athmuqam/.test(l))).toBe(true);
+    expect(stops.some(l => /back to your car at Athmuqam/.test(l))).toBe(true);
+    const c = costFor({ ...base, winterJeep: true } as any), plain = costFor(base as any);
+    expect(c.rows.some(r => r.label === 'Winter jeep')).toBe(true);
+    expect(c.total).toBeGreaterThan(plain.total);
+    expect(buildPlan({ ...base, winterJeep: true, startDate: '2027-07-10' } as any).days.flatMap(d => d.stops).some(x => /Athmuqam/.test(x.label))).toBe(false);
+  });
+});
