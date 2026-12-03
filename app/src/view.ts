@@ -25,7 +25,7 @@ import { NO_EDITS } from './state';
 import { dropKey, editDay, planKey, type EditedStop } from './edits';
 import { THEMES } from './state';
 import { offlineStale, tilesAlong } from './offline';
-import { BUSY_WEEKENDS, SNOW_FT, readSnow, snowAdvice, snowSeason, snowUrl } from './weather/snow';
+import { BUSY_WEEKENDS, SNOW_FT, readWeek, snowAdvice, snowData, snowSeason, snowUrl } from './weather/snow';
 /** Mountain road (km) beyond which signal drops for long stretches: Naran and beyond yes, Murree no. */
 const REMOTE_KM = 100;
 import { cardPhoto, destPhoto, ownPhoto } from './photos';
@@ -1011,11 +1011,13 @@ export function buildView(s: AppState, api: Api) {
   // ---- Snow watch: when snow is expected at a winter place in the next 16 days, and the days to go ----
   const snowWatch = (() => {
     const Dw = DST(s.corridor), today = isoAdd(0);
-    if ((Dw.ft || 0) < SNOW_FT || !snowSeason(today)) return null;
-    const url = snowUrl(Dw.lat, Dw.lon, Dw.ft || 0), e = LIVE.rw[url];
-    if (!e || e.status !== 'ok') return { url, loading: !e || e.status === 'loading', place: Dw.name, strip: [], summary: '', best: null, yours: '', later: '' };
-    const days = readSnow(e.data), adv = snowAdvice(days, BUSY_WEEKENDS.has(s.corridor));
+    // The week's weather for any trip; the snow advice where snow is part of the picture (winter, 5,000 ft and up).
+    const winter = (Dw.ft || 0) >= SNOW_FT && snowSeason(today);
+    const url = snowUrl(Dw.lat, Dw.lon, Dw.ft || 0), e = snowData(url);
+    if (e.status !== 'ok') return { url, loading: e.status === 'loading', place: Dw.name, strip: [], summary: '', best: null, yours: '', later: '', model: '', height: '', snowy: false };
+    const week = readWeek(e.data), days = week.map(d => ({ iso: d.iso, cm: d.snow, lo: d.lo })), adv = snowAdvice(days, BUSY_WEEKENDS.has(s.corridor)), anySnow = adv.spells.length > 0;
     const end = isoOff(s.startDate, s.days - 1), mine = days.filter(d => d.cm >= 1 && d.iso >= s.startDate && d.iso <= end);
+    const WX_ICON = { snow: 'ph-snowflake', rain: 'ph-cloud-rain', sun: 'ph-sun', part: 'ph-cloud-sun', cloud: 'ph-cloud', fog: 'ph-cloud-fog' } as const;
     const short = (iso: string) => dayLabel(iso, 0).split(' ').slice(0, 3).join(' ');
     const span = (x: { from: string; to: string }) => x.from === x.to ? short(x.from) : t('{from} to {to}', { from: short(x.from), to: short(x.to) });
     // The day you reach the place: the plan's first night there.
@@ -1023,12 +1025,15 @@ export function buildView(s: AppState, api: Api) {
     const b = adv.best;
     return {
       url, loading: false, place: Dw.name,
-      strip: days.map(d => ({ key: d.iso, day: dayLabel(d.iso, 0).split(' ')[0].slice(0, 2), date: d.iso.slice(8).replace(/^0/, ''), cm: Math.round(d.cm), snow: d.cm >= 1, heavy: d.cm >= 10,
+      strip: week.map(d => ({ key: d.iso, day: dayLabel(d.iso, 0).split(' ')[0], date: d.iso.slice(8).replace(/^0/, ''), icon: WX_ICON[d.kind], kind: d.kind,
+        hi: d.hi == null ? '' : `${Math.round(d.hi)}°`, lo: d.lo == null ? '' : `${Math.round(d.lo)}°`,
+        amount: d.snow >= 1 ? t('{n} cm', { n: Math.round(d.snow) }) : d.rain >= 1 ? t('{n} mm', { n: Math.round(d.rain) }) : '',
         mine: d.iso >= s.startDate && d.iso <= end, best: !!b && d.iso === b.iso })),
-      summary: adv.spells.length ? t('Snow expected at {place}: {when}.', { place: Dw.name, when: adv.spells.slice(0, 3).map(x => t('{days} (about {cm} cm)', { days: span(x), cm: x.cm })).join(', ') })
+      model: e.model, height: t('{ft} ft', { ft: fmtN(Dw.ft || 0) }), snowy: anySnow || winter,
+      summary: !winter && !anySnow ? '' : adv.spells.length ? t('Snow expected at {place}: {when}.', { place: Dw.name, when: adv.spells.slice(0, 3).map(x => t('{days} (about {cm} cm)', { days: span(x), cm: x.cm })).join(', ') })
         : t('No snow in the forecast at {place} for the next 7 days.', { place: Dw.name }),
       // Trips more than a week away: too early for a snow forecast.
-      later: s.startDate > isoOff(today, 6) ? t('Your trip is more than a week away: too early to say if it will snow then. Check again a few days before.') : '',
+      later: s.startDate > isoOff(today, 6) ? (winter ? t('Your trip is more than a week away: too early to say if it will snow then. Check again a few days before.') : t('Your trip is more than a week away: check the forecast again a few days before.')) : '',
       best: b ? {
         text: [b.heavy ? t('Arrive {date}: two days after heavy snow, when the roads have been cleared.', { date: short(b.iso) }) : t('Arrive {date}: the day after the snow stops. Fresh snow, and roads being cleared.', { date: short(b.iso) }),
           b.moved ? t('A weekday: weekends here bring traffic jams in snow.') : '', b.intoNext ? t('More snow may follow that day, so keep a day spare.') : ''].filter(Boolean).join(' '),

@@ -95,9 +95,18 @@ describe('calendar reminders', () => {
   });
 });
 
-import { readSnow, snowAdvice } from '../src/weather/snow';
+import { readSnow, readWeek, snowAdvice } from '../src/weather/snow';
 describe('snow watch', () => {
-  const j = (cm: number[]) => ({ daily: { time: cm.map((_, i) => `2027-01-${String(4 + i).padStart(2, '0')}`), snowfall_sum: cm, temperature_2m_min: cm.map(() => -2) } });
+  // One wet hour a day at -3°C: 1 mm of water is 1 cm of snow.
+  const days = (n: number) => Array.from({ length: n }, (_, i) => `2027-01-${String(4 + i).padStart(2, '0')}`);
+  const j = (cm: number[], temp = -3) => ({ daily: { time: days(cm.length), weather_code: cm.map(() => 3), temperature_2m_max: cm.map(() => temp + 2), temperature_2m_min: cm.map(() => temp - 2) },
+    hourly: { time: days(cm.length).map(d => d + 'T12:00'), precipitation: cm, temperature_2m: cm.map(() => temp) } });
+  it('counts snow at the place’s own temperature, and rain when it’s warm', () => {
+    expect(readWeek(j([0, 5])).map(d => d.kind)).toEqual(['cloud', 'snow']);
+    const warm = readWeek(j([0, 5], 4));
+    expect(warm[1]).toMatchObject({ kind: 'rain', snow: 0, rain: 5 });
+    expect(readWeek(j([4], 1))[0]).toMatchObject({ snow: 2, rain: 2 });
+  });
   it('finds snowy spells and suggests the day after', () => {
     // Mon 4 Jan … : snow Wed 6 and Thu 7
     const a = snowAdvice(readSnow(j([0, 0, 3, 4, 0, 0, 0, 0])));
