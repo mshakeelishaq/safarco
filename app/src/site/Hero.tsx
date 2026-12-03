@@ -34,7 +34,7 @@ export const SLIDES: Record<SeasonId, { src: string; place: string; id: string; 
     { src: '/photos/naran-autumn-road.webp', place: 'The road into Naran', id: 'naran' }
   ],
   winter: [
-    { src: '/photos/kaghan-winter-village.webp', place: 'Kaghan under snow', id: 'naran' },
+    { src: '/photos/sharda-winter-hillside.webp', place: 'Sharda, Neelum Valley', id: 'neelum' },
     { src: '/photos/sharda-winter-valley.webp', place: 'Sharda, Neelum Valley', id: 'neelum' },
     { src: '/photos/shogran-winter-aerial.webp', place: 'Shogran', id: 'shogran' },
     { src: '/photos/murree-winter-snow-road.webp', place: 'Snow on the Murree road', id: 'murree' },
