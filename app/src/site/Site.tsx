@@ -11,13 +11,14 @@ import { DestinationList, Guide } from './Destinations';
 import { About } from './About';
 import { GetApp } from './GetApp';
 import { Contact } from './Contact';
+import { Partners } from './Partners';
 import { SITE_URL } from './url';
 import { Logo } from '../components/Logo';
 import { isInstalled, offerInstallNow, onInstallChange, startInstall } from '../install';
 import { planHref, seasonNow } from './Hero';
 
 /** Pages of the website, by path. */
-const SITE_PAGES = ['/', '/destinations', '/about', '/app', '/contact'];
+const SITE_PAGES = ['/', '/destinations', '/about', '/app', '/contact', '/partners'];
 export const isSitePath = (p: string) => SITE_PAGES.includes(p) || /^\/destinations\/[a-z0-9-]+$/.test(p);
 
 const path = () => location.pathname.replace(/\/+$/, '') || '/';
@@ -92,7 +93,7 @@ export function Footer() {
             <p style={{ color: '#A8A29C', lineHeight: 1.6, maxWidth: 320 }}>Free trip planning for Pakistan: the route, the days, the stops, the budget and the weather, in one plan.</p>
           </div>
           <div><h4>Plan</h4><a href="/plan?start=1">Plan a trip</a><a href="/plan?start=quick">Plan it for me</a><A href="/destinations">Destinations</A><A href="/app">Get the app</A></div>
-          <div><h4>SafarCo</h4><A href="/about">About us</A><A href="/contact">Contact</A><a href={IG_PROFILE} target="_blank" rel="noreferrer">Instagram</a></div>
+          <div><h4>SafarCo</h4><A href="/about">About us</A><A href="/contact">Contact</A><A href="/partners">List your business</A><a href={IG_PROFILE} target="_blank" rel="noreferrer">Instagram</a></div>
           <div><h4>Legal</h4><a href="/privacy">Privacy policy</a><a href="/terms">Terms of use</a></div>
         </div>
         <div className="bottom"><span>© {new Date().getFullYear()} SafarCo. Developed by <a href="https://www.sktechstudio.com/safarco" target="_blank" rel="noopener" style={{ display: 'inline', color: 'inherit', fontWeight: 700 }}>SKTECH STUDIO</a></span><span>Photos © {IG_HANDLE}</span></div>
@@ -138,7 +139,7 @@ export function Site() {
     loadPriceList().then(v => { if (!v) return; applyPrices(v); bump(); }).catch(() => {});
   }, []);
   const g = /^\/destinations\/([a-z0-9-]+)$/.exec(p);
-  const page = p === '/' ? <Home /> : p === '/destinations' ? <DestinationList /> : g ? <Guide id={g[1]} /> : p === '/about' ? <About /> : p === '/app' ? <GetApp /> : p === '/contact' ? <Contact /> : <NotFound />;
+  const page = p === '/' ? <Home /> : p === '/destinations' ? <DestinationList /> : g ? <Guide id={g[1]} /> : p === '/about' ? <About /> : p === '/app' ? <GetApp /> : p === '/contact' ? <Contact /> : p === '/partners' ? <Partners /> : <NotFound />;
   // Sections fade in as they come into view (not for visitors who prefer less motion).
   useEffect(() => {
     const els = [...document.querySelectorAll('.site .reveal:not(.in)')];

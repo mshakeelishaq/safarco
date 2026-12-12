@@ -37,6 +37,7 @@ import { DESTS, NODES } from './engine/data';
 import { CITY, DST, cityOr, nearestCity } from './engine/places';
 import { travellerPatch } from './traveller';
 import { css } from './lib/css';
+import { notePlan } from './source';
 import { clearOffline, downloadOffline, offlineStale, savedOffline } from './offline';
 import { Scene } from './scene/Scene';
 import { initialState, type AppState, type Patch } from './state';
@@ -312,6 +313,8 @@ export function App() {
   };
 
   const doneBuilding = useCallback(() => set({ building: null }), [set]);
+  // Each plan made is counted with where the visit came from (Instagram, Google…), for the admin's sources page.
+  useEffect(() => { if (s.building != null && import.meta.env.PROD) notePlan(); }, [s.building]);
   // Close a day page when the trip changes.
   useEffect(() => { set({ dayOpen: null }); }, [s.corridor, s.origin, s.days, set]);
   // ---- Family follow link, check-ins and the trip card --------------------------------

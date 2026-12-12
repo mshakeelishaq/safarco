@@ -45,6 +45,13 @@ export function GetApp() {
     </div></section>
 
     <section className="sec"><div className="site-wrap">
+      <div className="panel" style={{ maxWidth: 760 }}>
+        <h3 style={{ marginTop: 0 }}>Why there’s no Play Store or App Store app yet</h3>
+        <p style={{ margin: 0 }}>SafarCo is a web app: it works in any phone or laptop browser, and what you add to your home screen is the same SafarCo. This keeps it free, light on your phone’s storage and always up to date. Android and iPhone apps may come later.</p>
+      </div>
+    </div></section>
+
+    <section className="sec"><div className="site-wrap">
       <h2>What the app adds on the road</h2>
       <div className="grid g3" style={{ marginTop: 24 }}>
         {([['ph-navigation-arrow', 'Where am I on today’s drive', 'Your position on the day’s route, the next stop and how long is left.'], ['ph-wifi-slash', 'Offline plan and maps', 'Download before you leave; it all works without signal.'], ['ph-receipt', 'Expenses and splitting', 'Note what you spend and see who owes whom at the end.'], ['ph-users-three', 'Family can follow', 'A link for family at home: they see your check-ins and when you arrive. Not live tracking, so it works on weak signal and saves battery.'], ['ph-cloud-sun', 'Weather on the way', 'Forecasts for each day’s drive and where you’re staying.'], ['ph-bookmarks-simple', 'Your trips saved', 'Keep several plans and open them on any phone after signing in.']] as const)

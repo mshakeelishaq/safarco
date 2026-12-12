@@ -3,7 +3,7 @@ import { css } from '../lib/css';
 import { CONTACT_EMAIL } from '../contact';
 
 const CONTACT = CONTACT_EMAIL;
-const UPDATED = '10 October 2026';
+const UPDATED = '12 December 2026';
 
 const Page = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div data-sc="1" data-theme="paper" style={css('min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--font)')}>
@@ -42,6 +42,10 @@ export function Privacy() {
       <p>Each has its own privacy policy. When you tap <b>Check prices</b>, you go to Booking.com, and their policy applies there.</p>
       <H>Feedback and errors</H>
       <p>If you send feedback, we store your message and any contact details you add, to reply and to fix the app. If the app crashes, it sends us a short technical error report with no personal details.</p>
+      <H>If you list your business</H>
+      <p>If you sign up on the <b>List your business</b> page, we store your name, business name and type, nearest destination and town, WhatsApp and phone numbers, what you write about your business and any photo link you add. Only the SafarCo team can see them, and we use them to contact you and check your business. If we list it after checking, travellers see its name, area, a short note and a WhatsApp button, and we ask you before we show your number. To have them deleted, contact us at {contact}.</p>
+      <H>Where visitors come from</H>
+      <p>To learn which posts and links bring people to SafarCo, the app counts where each visit came from (for example Instagram or Google, from the link or the website you came from) and when a plan is made. These counts hold no name, email, location or device ID, and don’t use cookies.</p>
       <H>Children</H>
       <p>SafarCo is meant for adults planning trips. We don’t knowingly collect information from children under 13.</p>
       <H>Changes and contact</H>
