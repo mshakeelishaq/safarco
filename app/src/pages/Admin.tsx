@@ -12,7 +12,8 @@ import { BusinessTab, SourcesTab } from './admin/BusinessTab';
 import { DestTab } from './admin/DestTab';
 import { FoodTab } from './admin/FoodTab';
 import { SafetyTab } from './admin/SafetyTab';
-import { cloudEnabled, currentUser, deleteFoodTip, deleteFeedback, deleteReview, listAllFoodTips, setFoodTipStatus, type FoodTip, isAdmin, listAllReviews, listFeedback, onPasswordRecovery, loadContent, loadPriceList, saveContent, onUserChange, savePriceList, setReviewStatus, signInWithGoogle, signOut, type FeedbackRow, type Review, type User } from '../cloud';
+import { cloudEnabled, currentUser, deleteFoodTip, deleteFeedback, deleteReview, listAllFoodTips, setFoodTipStatus, type FoodTip, isAdmin, listAllReviews, listFeedback, onPasswordRecovery, loadContent, loadPriceList, saveContent, onUserChange, savePriceList, setReviewStatus, signInWithGoogle, signOut, type FeedbackRow, type Review, type ReviewKind, type User } from '../cloud';
+import { partAverages, REVIEW_PARTS } from '../reviewParts';
 import { AIRPORTS, DESTS } from '../engine/data';
 import { highlightsOf, monthsLabel } from '../engine/seasons';
 import { css } from '../lib/css';
@@ -345,10 +346,11 @@ export function Admin() {
         const shown = (reviews || []).filter(r => r.status === 'approved'), by = new Map<string, number[]>();
         for (const r of shown) by.set(r.item_kind + ':' + r.item_id, [...(by.get(r.item_kind + ':' + r.item_id) || []), r.rating]);
         const rows = [...by].map(([k, v]) => { const [kind, id] = k.split(':'); const it = kind === 'hotel' ? list.hotels.find(h => h.id === id) : kind === 'driver' ? list.drivers.find(x => x.id === id) : undefined;
-          return { k, name: it?.name || `${kind}: ${id}`, avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length }; }).sort((a, b) => a.avg - b.avg);
+          const parts = partAverages(kind as ReviewKind, shown.filter(r => r.item_kind === kind && r.item_id === id)).map(p => `${p.label} ${p.avg.toFixed(1)}`).join(' · ');
+          return { k, name: it?.name || `${kind}: ${id}`, avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length, parts }; }).sort((a, b) => a.avg - b.avg);
         return rows.length > 0 && <div style={css('margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--fill)')}>
           <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>Average rating from shown reviews (lowest first)</div>
-          {rows.map(x => <div key={x.k} style={css('display:flex;gap:8px;font-size:14px;padding:3px 0')}><span style={css('flex:1')}>{x.name}</span><b style={css(`color:${x.avg < 3 ? 'var(--cor)' : 'var(--ink)'}`)}>★ {x.avg.toFixed(1)}</b><span style={css('color:var(--mute)')}>{x.n} review{x.n > 1 ? 's' : ''}</span></div>)}
+          {rows.map(x => <div key={x.k} style={css('padding:4px 0')}><div style={css('display:flex;gap:8px;font-size:14px')}><span style={css('flex:1')}>{x.name}</span><b style={css(`color:${x.avg < 3 ? 'var(--cor)' : 'var(--ink)'}`)}>★ {x.avg.toFixed(1)}</b><span style={css('color:var(--mute)')}>{x.n} review{x.n > 1 ? 's' : ''}</span></div>{x.parts && <div style={css('font-size:12px;color:var(--mute)')}>{x.parts}</div>}</div>)}
         </div>;
       })()}
       {rvErr && <p style={css('font-size:13px;font-weight:700;color:var(--cor);margin:0')}>{rvErr}</p>}
@@ -363,6 +365,7 @@ export function Admin() {
               <span style={css('color:#F2A007;font-weight:800')}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
               <span style={css(`font-size:12px;font-weight:800;color:${r.status === 'approved' ? 'var(--g)' : r.status === 'pending' ? 'var(--amb2)' : 'var(--mute)'}`)}>{r.status === 'pending' ? 'Waiting' : r.status === 'approved' ? 'Shown' : 'Hidden'}</span>
             </div>
+            {r.scores && Object.keys(r.scores).length > 0 && <div style={css('font-size:12px;color:var(--ink2);margin-top:2px')}>{(REVIEW_PARTS[r.item_kind] || []).filter(p => r.scores?.[p.key]).map(p => `${p.label} ${r.scores![p.key]}★`).join(' · ')}</div>}
             {r.comment && <div style={css('font-size:14px;margin-top:4px;line-height:1.45;white-space:pre-wrap')}>{r.comment}</div>}
             <div style={css('font-size:12px;color:var(--mute);margin-top:4px')}>{r.author || 'Traveller'}{r.stayed_on ? ` · stayed ${new Date(r.stayed_on + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''} · written {new Date(r.created_at).toLocaleString('en-GB')}{r.stayed_on && r.created_at.slice(0, 10) < r.stayed_on ? ' · written before the stay!' : ''}</div>
             <div style={css('display:flex;gap:8px;margin-top:8px;flex-wrap:wrap')}>

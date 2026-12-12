@@ -33,3 +33,18 @@ describe('admin address', () => {
     expect(ADMIN_PATH_SHA256).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+import { cleanScores, partAverages, REVIEW_PARTS } from '../src/reviewParts';
+describe('review questions', () => {
+  it('has three quick questions for each kind of partner', () => {
+    for (const k of ['hotel', 'driver', 'guide', 'porter', 'food'] as const) expect(REVIEW_PARTS[k]).toHaveLength(3);
+  });
+  it('keeps only whole stars for this kind', () => {
+    expect(cleanScores('driver', { driving: 5, behaviour: 0, vehicle: 9, clean: 4 })).toEqual({ driving: 5 });
+    expect(cleanScores('hotel', null)).toEqual({});
+  });
+  it('averages each question over the reviews that answered it', () => {
+    const avg = partAverages('driver', [{ scores: { driving: 5, vehicle: 2 } }, { scores: { driving: 4 } }, { scores: null }]);
+    expect(avg.map(p => [p.key, p.avg, p.count])).toEqual([['driving', 4.5, 2], ['vehicle', 2, 1]]);
+  });
+});

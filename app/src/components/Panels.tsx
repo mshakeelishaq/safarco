@@ -1,7 +1,8 @@
 // Bottom sheets for saving and sharing trips, signing in, and sending feedback.
 import { isInstalled, startInstall } from '../install';
 import { useEffect, useState } from 'react';
-import type { User } from '../cloud';
+import type { ReviewKind, User } from '../cloud';
+import { REVIEW_PARTS, type Scores } from '../reviewParts';
 import { cloudEnabled } from '../cloud';
 import { DST } from '../engine/places';
 import { dayLabel } from '../engine/format';
@@ -153,13 +154,13 @@ export function FeedbackSheet({ open, onSend, onClose }: { open: boolean; onSend
 }
 
 export function ReviewSheet({ open, target, user, onGoogle, onSend, onClose }: {
-  open: boolean; target: { kind: 'hotel' | 'driver'; name: string } | null; user: User | null;
-  onGoogle: () => void; onSend: (rating: number, comment: string) => Promise<void>; onClose: () => void;
+  open: boolean; target: { kind: ReviewKind; name: string } | null; user: User | null;
+  onGoogle: () => void; onSend: (rating: number, comment: string, scores: Scores) => Promise<void>; onClose: () => void;
 }) {
-  const [stars, setStars] = useState(0), [text, setText] = useState(''), [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'), [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setState('idle'); setStars(0); setText(''); setBusy(false); } }, [open, target?.name]);
+  const [stars, setStars] = useState(0), [parts, setParts] = useState<Scores>({}), [text, setText] = useState(''), [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'), [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) { setState('idle'); setStars(0); setParts({}); setText(''); setBusy(false); } }, [open, target?.name]);
   return (
-    <Panel open={open} onClose={onClose} height={500} title={target ? t('Rate {name}', { name: target.name }) : t('Rate')} sub={t('Your review helps other travellers. SafarCo checks every review before it shows.')}>
+    <Panel open={open} onClose={onClose} height={680} title={target ? t('Rate {name}', { name: target.name }) : t('Rate')} sub={t('Your review helps other travellers. SafarCo checks every review before it shows.')}>
       {!cloudEnabled ? <div style={css('font-size:14px;font-weight:600;color:var(--mute);padding:12px 4px')}>{t('Reviews aren’t set up yet.')}</div>
       : !user ? (
         <div style={css('display:flex;flex-direction:column;gap:12px;margin-top:6px')}>
@@ -170,14 +171,23 @@ export function ReviewSheet({ open, target, user, onGoogle, onSend, onClose }: {
       ) : state === 'sent' ? (
         <div style={css('padding:30px 6px;text-align:center')}><i className="ph-fill ph-check-circle" style={css('font-size:44px;color:var(--g)')} /><div style={css('font-size:16px;font-weight:800;margin-top:10px')}>{t('Thank you!')}</div><div style={css('font-size:13px;color:var(--mute);font-weight:600;margin-top:4px')}>{t('Your review shows once SafarCo has checked it.')}</div><div style={css('margin-top:18px')}><button onClick={onClose} style={btn(true)}>{t('Done')}</button></div></div>
       ) : <>
-        <div style={css('font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:6px 4px 8px')}>{target?.kind === 'driver' ? t('How was your driver?') : t('How was your stay?')}</div>
+        <div style={css('font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:6px 4px 8px')}>{target?.kind === 'driver' ? t('How was your driver?') : target?.kind === 'hotel' ? t('How was your stay?') : t('Overall')}</div>
         <div role="radiogroup" aria-label={t('Stars')} style={css('display:flex;gap:6px')}>
           {[1, 2, 3, 4, 5].map(i => <button key={i} role="radio" aria-checked={stars === i} aria-label={i > 1 ? t('{n} stars', { n: i }) : t('1 star')} onClick={() => setStars(i)} style={css(`width:52px;height:52px;border-radius:16px;border:1px solid var(--line2);background:var(--fill);font-size:26px;cursor:pointer;color:${i <= stars ? '#F2A007' : 'var(--line2)'}`)}><i className={`${i <= stars ? 'ph-fill' : 'ph-bold'} ph-star`} /></button>)}
         </div>
+        {target && (REVIEW_PARTS[target.kind] || []).length > 0 && <>
+          <div style={css('font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 4px 6px')}>{t('A few quick questions (optional)')}</div>
+          {REVIEW_PARTS[target.kind].map(p => <div key={p.key} style={css('display:flex;align-items:center;gap:8px;padding:4px 0')}>
+            <span id={`rv-${p.key}`} style={css('flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--ink2)')}>{t(p.label)}</span>
+            <div role="radiogroup" aria-labelledby={`rv-${p.key}`} style={css('display:flex;gap:2px')}>
+              {[1, 2, 3, 4, 5].map(i => { const on = (parts[p.key] || 0) >= i; return <button key={i} role="radio" aria-checked={parts[p.key] === i} aria-label={i > 1 ? t('{n} stars', { n: i }) : t('1 star')} onClick={() => setParts({ ...parts, [p.key]: parts[p.key] === i ? 0 : i })} style={css(`width:36px;height:36px;border:0;border-radius:10px;background:transparent;font-size:20px;cursor:pointer;color:${on ? '#F2A007' : 'var(--line2)'}`)}><i className={`${on ? 'ph-fill' : 'ph-bold'} ph-star`} /></button>; })}
+            </div>
+          </div>)}
+        </>}
         <label htmlFor="rv-text" style={css('display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 4px 8px')}>{t('What should others know? (optional)')}</label>
         <textarea id="rv-text" value={text} onChange={e => setText(e.target.value)} maxLength={600} rows={4} placeholder={target?.kind === 'driver' ? t('e.g. Safe driver, on time, fair price') : t('e.g. Clean rooms, hot water, friendly staff')} style={css('width:100%;box-sizing:border-box;border-radius:16px;border:1px solid var(--line2);background:var(--fill);padding:12px 14px;font:600 15px/1.45 var(--font);color:var(--ink);outline:none;resize:vertical')} className="focus-g" />
         {state === 'error' && <div role="alert" style={css('font-size:13px;font-weight:700;color:var(--cor);margin-top:10px')}>{t('Couldn’t send. Check your connection and try again.')}</div>}
-        <div style={css('margin-top:16px')}><button disabled={!stars || state === 'sending'} onClick={() => { setState('sending'); onSend(stars, text.trim()).then(() => setState('sent'), () => setState('error')); }} style={{ ...btn(true), opacity: stars ? 1 : .5 }}><i className="ph-fill ph-paper-plane-right" />{state === 'sending' ? t('Sending…') : t('Send review')}</button></div>
+        <div style={css('margin-top:16px')}><button disabled={!stars || state === 'sending'} onClick={() => { setState('sending'); onSend(stars, text.trim(), parts).then(() => setState('sent'), () => setState('error')); }} style={{ ...btn(true), opacity: stars ? 1 : .5 }}><i className="ph-fill ph-paper-plane-right" />{state === 'sending' ? t('Sending…') : t('Send review')}</button></div>
       </>}
     </Panel>
   );

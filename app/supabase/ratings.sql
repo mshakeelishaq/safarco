@@ -10,6 +10,13 @@ create policy "Admins delete feedback" on public.feedback for delete to authenti
 alter table public.reviews drop constraint if exists reviews_item_kind_check;
 alter table public.reviews add constraint reviews_item_kind_check check (item_kind in ('hotel', 'driver', 'guide', 'porter', 'food'));
 
+-- Quick star questions in each review (like "Driving and safety" for a driver), as {"driving": 5, ...}.
+alter table public.reviews add column if not exists scores jsonb not null default '{}'::jsonb;
+alter table public.reviews drop constraint if exists reviews_scores_check;
+alter table public.reviews add constraint reviews_scores_check check (
+  jsonb_typeof(scores) = 'object' and pg_column_size(scores) < 400
+  and not jsonb_path_exists(scores, '$.* ? (@.type() != "number" || @ < 1 || @ > 5)'));
+
 -- Spam limits. Feedback needs no sign-in, so it gets a limit for everyone together, one per
 -- signed-in person, and no repeats of the same longer message within a day.
 create or replace function public.feedback_spam_guard() returns trigger
