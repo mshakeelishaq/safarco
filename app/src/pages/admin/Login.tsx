@@ -45,7 +45,7 @@ export function Login() {
       <button type="submit" disabled={busy} style={btn(true)}>{busy ? 'Signing in…' : 'Sign in'}</button>
       <div style={css('display:flex;gap:14px;flex-wrap:wrap;font-size:14px')}>
         <button type="button" onClick={reset} disabled={busy} style={css('border:0;background:none;padding:0;color:var(--g);font-weight:700;cursor:pointer')}>Forgot password?</button>
-        <button type="button" onClick={() => signInWithGoogle('/admin')} style={css('border:0;background:none;padding:0;color:var(--mute);font-weight:700;cursor:pointer')}>Use Google instead</button>
+        <button type="button" onClick={() => signInWithGoogle(location.pathname)} style={css('border:0;background:none;padding:0;color:var(--mute);font-weight:700;cursor:pointer')}>Use Google instead</button>
       </div>
     </form>
   );

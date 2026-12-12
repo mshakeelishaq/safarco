@@ -10,6 +10,7 @@ import { t } from '../i18n';
 import type { SavedTrip } from '../trips';
 import { IG_HANDLE, IG_MESSAGE, IG_PROFILE } from '../contact';
 import { Grip, scrim, sheet } from './Sheets';
+import { feedbackText, HONEYPOT_STYLE, isBot, noteSent, tooSoon } from '../spam';
 
 export const btn = (primary: boolean) => css(`height:50px;padding:0 18px;border-radius:16px;border:${primary ? '0' : '1px solid var(--line2)'};background:${primary ? 'var(--cta)' : 'var(--fill)'};color:${primary ? 'var(--onCta)' : 'var(--ink)'};font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%`);
 export const input = css('width:100%;box-sizing:border-box;height:50px;border-radius:16px;border:1px solid var(--line2);background:var(--fill);padding:0 14px;font-size:15px;font-weight:600;color:var(--ink);outline:none');
@@ -117,20 +118,34 @@ export function TripsSheet({ open, trips, user, currentId, onOpen, onDelete, onS
   );
 }
 
-export function FeedbackSheet({ open, onSend, onClose }: { open: boolean; onSend: (message: string, contact: string) => Promise<void>; onClose: () => void }) {
-  const [msg, setMsg] = useState(''), [contact, setContact] = useState(''), [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+export function FeedbackSheet({ open, onSend, onClose }: { open: boolean; onSend: (message: string, contact: string, rating: number | null) => Promise<void>; onClose: () => void }) {
+  const [msg, setMsg] = useState(''), [contact, setContact] = useState(''), [stars, setStars] = useState(0), [trap, setTrap] = useState(''), [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'wait'>('idle');
   useEffect(() => { if (open) setState('idle'); }, [open]);
+  const ready = !!msg.trim() || stars > 0;
+  const send = () => {
+    if (isBot(trap)) { setState('sent'); return; }
+    if (tooSoon()) { setState('wait'); return; }
+    setState('sending');
+    onSend(feedbackText(msg, stars), contact.trim(), stars || null).then(() => { noteSent(); setState('sent'); setMsg(''); setContact(''); setStars(0); }, () => setState('error'));
+  };
+  const lbl = css('display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 4px 8px');
   return (
-    <Panel open={open} onClose={onClose} height={520} title={t('Send feedback')} sub={t('Found a wrong road, price or place? Tell us and we’ll fix it.')}>
+    <Panel open={open} onClose={onClose} height={640} title={t('Send feedback')} sub={t('Found a wrong road, price or place? Tell us and we’ll fix it.')}>
       {state === 'sent' ? (
         <div style={css('padding:30px 6px;text-align:center')}><i className="ph-fill ph-check-circle" style={css('font-size:44px;color:var(--g)')} /><div style={css('font-size:16px;font-weight:800;margin-top:10px')}>{t('Thank you!')}</div><div style={css('font-size:13px;color:var(--mute);font-weight:600;margin-top:4px')}>{t('We read every message.')}</div><div style={css('margin-top:18px')}><button onClick={onClose} style={btn(true)}>{t('Done')}</button></div></div>
       ) : <>
-        <label htmlFor="fb-msg" style={css('display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:6px 4px 8px')}>{t('Your message')}</label>
-        <textarea id="fb-msg" value={msg} onChange={e => setMsg(e.target.value)} maxLength={2000} rows={5} placeholder={t('e.g. The road to Kumrat is closed after Thal this month')} style={css('width:100%;box-sizing:border-box;border-radius:16px;border:1px solid var(--line2);background:var(--fill);padding:12px 14px;font:600 15px/1.45 var(--font);color:var(--ink);outline:none;resize:vertical')} className="focus-g" />
-        <label htmlFor="fb-contact" style={css('display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 4px 8px')}>{t('Email or WhatsApp (optional)')}</label>
+        <div style={{ ...lbl, marginTop: 6 }}>{t('How do you like SafarCo? (optional)')}</div>
+        <div role="radiogroup" aria-label={t('Stars')} style={css('display:flex;gap:6px')}>
+          {[1, 2, 3, 4, 5].map(i => <button key={i} role="radio" aria-checked={stars === i} aria-label={i > 1 ? t('{n} stars', { n: i }) : t('1 star')} onClick={() => setStars(stars === i ? 0 : i)} style={css(`width:48px;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--fill);font-size:24px;cursor:pointer;color:${i <= stars ? '#F2A007' : 'var(--line2)'}`)}><i className={`${i <= stars ? 'ph-fill' : 'ph-bold'} ph-star`} /></button>)}
+        </div>
+        <label htmlFor="fb-msg" style={lbl}>{t('Your message')}</label>
+        <textarea id="fb-msg" value={msg} onChange={e => setMsg(e.target.value)} maxLength={2000} rows={4} placeholder={t('e.g. The road to Kumrat is closed after Thal this month')} style={css('width:100%;box-sizing:border-box;border-radius:16px;border:1px solid var(--line2);background:var(--fill);padding:12px 14px;font:600 15px/1.45 var(--font);color:var(--ink);outline:none;resize:vertical')} className="focus-g" />
+        <label htmlFor="fb-contact" style={lbl}>{t('Email or WhatsApp (optional)')}</label>
         <input id="fb-contact" value={contact} onChange={e => setContact(e.target.value)} maxLength={200} placeholder={t('So we can reply')} style={input} className="focus-g" />
+        <div aria-hidden="true" style={HONEYPOT_STYLE}><label>Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} name="website" /></label></div>
         {state === 'error' && <div role="alert" style={css('font-size:13px;font-weight:700;color:var(--cor);margin-top:10px')}>{t('Couldn’t send. Check your connection and try again.')}</div>}
-        <div style={css('margin-top:16px')}><button disabled={!msg.trim() || state === 'sending'} onClick={() => { setState('sending'); onSend(msg.trim(), contact.trim()).then(() => { setState('sent'); setMsg(''); setContact(''); }, () => setState('error')); }} style={{ ...btn(true), opacity: msg.trim() ? 1 : .5 }}><i className="ph-fill ph-paper-plane-right" />{state === 'sending' ? t('Sending…') : t('Send')}</button></div>
+        {state === 'wait' && <div role="alert" style={css('font-size:13px;font-weight:700;color:var(--amb2);margin-top:10px')}>{t('Please wait a minute before sending again.')}</div>}
+        <div style={css('margin-top:16px')}><button disabled={!ready || state === 'sending'} onClick={send} style={{ ...btn(true), opacity: ready ? 1 : .5 }}><i className="ph-fill ph-paper-plane-right" />{state === 'sending' ? t('Sending…') : t('Send')}</button></div>
               <a href={IG_MESSAGE} target="_blank" rel="noopener" style={css('display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:8px;font-size:13px;font-weight:800;color:var(--g);text-decoration:none')}><i className="ph-bold ph-instagram-logo" />{t('Or message us on Instagram')}</a>
       </>}
     </Panel>

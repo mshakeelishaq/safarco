@@ -43,7 +43,7 @@ export async function signInWithPassword(email: string, password: string) {
   if (error) throw error;
 }
 /** Emails a link to set a new password; it opens `returnTo`, where `onPasswordRecovery` fires. */
-export async function sendPasswordReset(email: string, returnTo = '/admin') {
+export async function sendPasswordReset(email: string, returnTo = location.pathname) {
   if (!sb) throw new Error('Accounts are not set up');
   const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + returnTo });
   if (error) throw error;
@@ -124,22 +124,33 @@ export async function isAdmin(): Promise<boolean> {
 
 // ---- Feedback -------------------------------------------------------------------
 
-export async function sendFeedback(message: string, contact: string, page: string) {
+/** A message to the admin, with an optional 1 to 5 star rating of SafarCo. */
+export async function sendFeedback(message: string, contact: string, page: string, rating: number | null = null) {
   if (!sb) throw new Error('Feedback is not set up');
-  const { error } = await sb.from('feedback').insert({ message: message.slice(0, 2000), contact: contact.slice(0, 200), page: page.slice(0, 300) });
+  const stars = rating && rating >= 1 && rating <= 5 ? Math.round(rating) : null;
+  const row = { message: message.slice(0, 2000), contact: contact.slice(0, 200), page: page.slice(0, 300), ...(stars ? { rating: stars } : {}) };
+  let { error } = await sb.from('feedback').insert(row);
+  // Databases set up before ratings.sql: keep the stars in the message instead.
+  if (error && /rating/.test(error.message)) ({ error } = await sb.from('feedback').insert({ ...row, rating: undefined, message: `${'★'.repeat(stars || 0)} ${row.message}`.trim().slice(0, 2000) }));
   if (error) throw error;
 }
-export interface FeedbackRow { id: number; created_at: string; message: string; contact: string | null; page: string | null }
+export interface FeedbackRow { id: number; created_at: string; message: string; contact: string | null; page: string | null; rating?: number | null }
 export async function listFeedback(): Promise<FeedbackRow[]> {
   if (!sb) return [];
-  const { data, error } = await sb.from('feedback').select('id,created_at,message,contact,page').order('created_at', { ascending: false }).limit(200);
+  const q = (cols: string) => sb!.from('feedback').select(cols).order('created_at', { ascending: false }).limit(300);
+  let { data, error } = await q('id,created_at,message,contact,page,rating');
+  if (error && /rating/.test(error.message)) ({ data, error } = await q('id,created_at,message,contact,page'));
   if (error) throw error;
-  return data as FeedbackRow[];
+  return data as unknown as FeedbackRow[];
+}
+export async function deleteFeedback(id: number) {
+  if (!sb) return; const { error } = await sb.from('feedback').delete().eq('id', id); if (error) throw error;
 }
 
 // ---- Reviews of trusted hotels and drivers (shown once an admin approves them) --------
 
-export type ReviewKind = 'hotel' | 'driver';
+/** Hotels and drivers now; guides, porters and food stops are ready in the database for later. */
+export type ReviewKind = 'hotel' | 'driver' | 'guide' | 'porter' | 'food';
 export interface Review { id: number; created_at: string; item_kind: ReviewKind; item_id: string; rating: number; comment: string; author: string; status: 'pending' | 'approved' | 'hidden'; stayed_on?: string | null }
 const REVIEW_COLS = 'id,created_at,item_kind,item_id,rating,comment,author,status';
 

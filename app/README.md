@@ -54,7 +54,7 @@ Without keys the app still works: it uses its built-in road table, hand-written 
 | Screens | `src/components/` |
 | What the screens show, derived from state | `src/view.ts` |
 | Prices in PKR/USD, hotel ranges, Check prices links | `src/money.ts` |
-| Admin price list (fuel, tolls, stays, hire, fares, jeeps, road alerts) with "checked on" dates | `src/prices.ts`, `src/pages/Admin.tsx` (at /admin) |
+| Admin price list (fuel, tolls, stays, hire, fares, jeeps, road alerts) with "checked on" dates | `src/prices.ts`, `src/pages/Admin.tsx` (at a private address, see `src/adminpath.ts`) |
 | Saved trips on the device, share links, account sync | `src/trips.ts`, `src/cloud.ts`, `src/components/Panels.tsx` |
 | Privacy and terms pages | `src/pages/Legal.tsx` (at /privacy, /terms) |
 | Icon font cut to the icons in use (rerun after adding one) | `scripts/subset-icons.py` → `src/icons/` |

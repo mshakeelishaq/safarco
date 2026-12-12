@@ -2574,4 +2574,6 @@ export const UR: Record<string, string> = {
   "The road usually closes past Kaghan or Mahandri from December to April.": "December se April tak rasta aam tor par Kaghan ya Mahandri se aage band hota hai.",
   "The road to Skardu is risky in winter. Fly from Islamabad instead.": "Sardi mein Skardu ka rasta khatarnak hai. Is ke bajaye Islamabad se flight lein.",
   "Coming from Murree, park there instead.": "Murree ki taraf se aa rahe hain to wahan park karein.",
+  "How do you like SafarCo? (optional)": "SafarCo aap ko kaisa laga? (ikhtiyari)",
+  "Please wait a minute before sending again.": "Dobara bhejne se pehle ek minute intezar karein.",
 };

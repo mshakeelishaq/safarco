@@ -304,11 +304,11 @@ export function App() {
   };
   const newTrip = () => { clearCurrent(); set({ screen: 'onboard', step: 0, sheet: 'none', settings: false, savedId: null }); };
   const google = () => { try { localStorage.setItem('safarco-after-signin', '1'); } catch { /* storage blocked */ } signInWithGoogle().catch(() => set({ sheet: 'none', toast: tx('Couldn’t open Google sign-in. Try again.') })); };
-  const feedback = (message: string, contact: string) => {
-    if (cloudEnabled) return sendFeedback(message, contact, location.pathname + (stRef.current.screen === 'app' ? ` · ${defaultName(tripData(stRef.current))}` : ''));
+  const feedback = (message: string, contact: string, rating: number | null) => {
+    if (cloudEnabled) return sendFeedback(message, contact, location.pathname + (stRef.current.screen === 'app' ? ` · ${defaultName(tripData(stRef.current))}` : ''), rating);
     const to = CONTACT_EMAIL;
     if (!to) return Promise.reject(new Error('Feedback is not set up'));
-    location.href = `mailto:${to}?subject=${encodeURIComponent('SafarCo feedback')}&body=${encodeURIComponent(message + (contact ? `\n\nContact: ${contact}` : ''))}`;
+    location.href = `mailto:${to}?subject=${encodeURIComponent('SafarCo feedback')}&body=${encodeURIComponent((rating ? `${'★'.repeat(rating)}\n\n` : '') + message + (contact ? `\n\nContact: ${contact}` : ''))}`;
     return Promise.resolve();
   };
 

@@ -1,4 +1,4 @@
-// /admin: the admin's dashboard. Prices, trusted hotels and drivers, places, destinations, food, roads and safety,
+// The admin's dashboard, at a private address (adminpath.ts). Prices, trusted hotels and drivers, places, destinations, food, roads and safety,
 // reviews and feedback, each in its own section, with one Save for everything.
 // Only emails listed in the Supabase "admins" table can save (enforced by the database).
 import { DST } from '../engine/places';
@@ -12,7 +12,7 @@ import { BusinessTab, SourcesTab } from './admin/BusinessTab';
 import { DestTab } from './admin/DestTab';
 import { FoodTab } from './admin/FoodTab';
 import { SafetyTab } from './admin/SafetyTab';
-import { cloudEnabled, currentUser, deleteFoodTip, deleteReview, listAllFoodTips, setFoodTipStatus, type FoodTip, isAdmin, listAllReviews, listFeedback, onPasswordRecovery, loadContent, loadPriceList, saveContent, onUserChange, savePriceList, setReviewStatus, signInWithGoogle, signOut, type FeedbackRow, type Review, type User } from '../cloud';
+import { cloudEnabled, currentUser, deleteFoodTip, deleteFeedback, deleteReview, listAllFoodTips, setFoodTipStatus, type FoodTip, isAdmin, listAllReviews, listFeedback, onPasswordRecovery, loadContent, loadPriceList, saveContent, onUserChange, savePriceList, setReviewStatus, signInWithGoogle, signOut, type FeedbackRow, type Review, type User } from '../cloud';
 import { AIRPORTS, DESTS } from '../engine/data';
 import { highlightsOf, monthsLabel } from '../engine/seasons';
 import { css } from '../lib/css';
@@ -144,6 +144,7 @@ export function Admin() {
 
   // What needs a look, for the overview and the menu's badges.
   const late = (Object.keys(SECTIONS) as Section[]).filter(k => due(list, k));
+  const fbRated = fb.filter(f => f.rating), fbAvg = fbRated.length ? fbRated.reduce((a, f) => a + (f.rating || 0), 0) / fbRated.length : 0;
   const waitingRv = (reviews || []).filter(r => r.status === 'pending').length, waitingTips = (tips || []).filter(r => r.status === 'pending').length;
   const noPin = allDests().flatMap(d => (d.places || []).filter(p => PLACE_INFO[`${d.id}|${p[0]}`]?.lat == null && !/query=-?\d/.test(p[4] || '')).map(p => `${d.name}: ${p[0]}`));
   const unchecked = allDests().filter(d => d.checked === false);
@@ -179,7 +180,7 @@ export function Admin() {
             <div style={css('display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px')}>
               <Card n={waitingRv + waitingTips} label="Reviews and food tips waiting" go="moderation" tone={waitingRv + waitingTips ? 'var(--cor)' : undefined} />
               <Card n={late.length} label="Price sections to check" go="prices" tone={late.length ? 'var(--cor)' : undefined} />
-              <Card n={fb.length} label="Feedback messages" go="feedback" />
+              <Card n={fb.length} label={fbRated.length ? `Feedback messages · ★ ${fbAvg.toFixed(1)} for SafarCo` : 'Feedback messages'} go="feedback" />
               <Card n={noPin.length} label="Places without a map pin" go="places" tone={noPin.length ? 'var(--amb2)' : undefined} />
               <Card n={unchecked.length} label="Guides from research, not checked" go="dests" tone={unchecked.length ? 'var(--amb2)' : undefined} />
               <Card n={cont.closures.length} label="Roads marked closed" go="safety" />
@@ -340,15 +341,25 @@ export function Admin() {
         {tab === 'moderation' && <>
     <section style={box}><h2 style={css('margin:0 0 4px;font-size:18px')}>Reviews of hotels and drivers{reviews ? ` (${reviews.filter(r => r.status === 'pending').length} waiting)` : ''}</h2>
       <p style={css('font-size:13px;color:var(--mute);margin:4px 0 10px')}>Travellers’ reviews show in the app only after you approve them. Hide anything rude, fake or with personal details.</p>
+      {(() => {
+        const shown = (reviews || []).filter(r => r.status === 'approved'), by = new Map<string, number[]>();
+        for (const r of shown) by.set(r.item_kind + ':' + r.item_id, [...(by.get(r.item_kind + ':' + r.item_id) || []), r.rating]);
+        const rows = [...by].map(([k, v]) => { const [kind, id] = k.split(':'); const it = kind === 'hotel' ? list.hotels.find(h => h.id === id) : kind === 'driver' ? list.drivers.find(x => x.id === id) : undefined;
+          return { k, name: it?.name || `${kind}: ${id}`, avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length }; }).sort((a, b) => a.avg - b.avg);
+        return rows.length > 0 && <div style={css('margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--fill)')}>
+          <div style={css('font-size:12px;font-weight:800;color:var(--mute);margin-bottom:6px')}>Average rating from shown reviews (lowest first)</div>
+          {rows.map(x => <div key={x.k} style={css('display:flex;gap:8px;font-size:14px;padding:3px 0')}><span style={css('flex:1')}>{x.name}</span><b style={css(`color:${x.avg < 3 ? 'var(--cor)' : 'var(--ink)'}`)}>★ {x.avg.toFixed(1)}</b><span style={css('color:var(--mute)')}>{x.n} review{x.n > 1 ? 's' : ''}</span></div>)}
+        </div>;
+      })()}
       {rvErr && <p style={css('font-size:13px;font-weight:700;color:var(--cor);margin:0')}>{rvErr}</p>}
       {reviews && !reviews.length && <p style={css('color:var(--mute);margin:0')}>No reviews yet.</p>}
       {(reviews || []).slice().sort((a, b) => +(b.status === 'pending') - +(a.status === 'pending')).map(r => {
-        const item = r.item_kind === 'hotel' ? list.hotels.find(h => h.id === r.item_id) : list.drivers.find(x => x.id === r.item_id);
+        const item = r.item_kind === 'hotel' ? list.hotels.find(h => h.id === r.item_id) : r.item_kind === 'driver' ? list.drivers.find(x => x.id === r.item_id) : undefined;
         const act = (f: () => Promise<void>, next: Review[]) => f().then(() => setRv(next)).catch(e => setStatus('Couldn’t update the review: ' + ((e as Error).message || 'unknown error')));
         return (
           <div key={r.id} style={css(`padding:10px 0;border-bottom:1px solid var(--line);opacity:${r.status === 'hidden' ? .55 : 1}`)}>
             <div style={css('display:flex;gap:8px;align-items:baseline;flex-wrap:wrap')}>
-              <b>{item?.name || '(deleted ' + r.item_kind + ')'}</b>
+              <b>{item?.name || (r.item_kind === 'hotel' || r.item_kind === 'driver' ? '(deleted ' + r.item_kind + ')' : `${r.item_kind}: ${r.item_id}`)}</b>
               <span style={css('color:#F2A007;font-weight:800')}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
               <span style={css(`font-size:12px;font-weight:800;color:${r.status === 'approved' ? 'var(--g)' : r.status === 'pending' ? 'var(--amb2)' : 'var(--mute)'}`)}>{r.status === 'pending' ? 'Waiting' : r.status === 'approved' ? 'Shown' : 'Hidden'}</span>
             </div>
@@ -399,12 +410,15 @@ export function Admin() {
         }} />}
         {tab === 'sources' && <SourcesTab />}
         {tab === 'feedback' && <>
-    <section style={box}><h2 style={css('margin:0 0 10px;font-size:18px')}>Feedback ({fb.length})</h2>
+    <section style={box}><h2 style={css('margin:0 0 4px;font-size:18px')}>Feedback ({fb.length})</h2>
+      <p style={css('font-size:13px;color:var(--mute);margin:4px 0 10px')}>Messages and star ratings of SafarCo from the app and the Contact page. Only you see them.</p>
+      {fbRated.length > 0 && <div style={css('margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14px')}><b style={css('color:#F2A007')}>★ {fbAvg.toFixed(1)}</b> average from {fbRated.length} rating{fbRated.length > 1 ? 's' : ''} · {[5, 4, 3, 2, 1].map(n => `${n}★ ${fbRated.filter(f => f.rating === n).length}`).join(' · ')}</div>}
       {!fb.length && <p style={css('color:var(--mute);margin:0')}>No feedback yet.</p>}
       {fb.map(f => (
         <div key={f.id} style={css('padding:10px 0;border-bottom:1px solid var(--line)')}>
-          <div style={css('font-size:12px;color:var(--mute);font-weight:600')}>{new Date(f.created_at).toLocaleString('en-GB')}{f.contact ? ` · ${f.contact}` : ''}{f.page ? ` · ${f.page}` : ''}</div>
+          <div style={css('font-size:12px;color:var(--mute);font-weight:600')}>{f.rating ? <span style={css('color:#F2A007;font-weight:800;margin-right:6px')}>{'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}</span> : null}{new Date(f.created_at).toLocaleString('en-GB')}{f.contact ? ` · ${f.contact}` : ''}{f.page ? ` · ${f.page}` : ''}</div>
           <div style={css('font-size:14px;margin-top:4px;white-space:pre-wrap')}>{f.message}</div>
+          <div style={css('margin-top:6px')}><button onClick={() => { if (confirm('Delete this message for good?')) deleteFeedback(f.id).then(() => setFb(fb.filter(x => x.id !== f.id))).catch(e => setStatus('Couldn’t delete: ' + ((e as Error).message || 'run supabase/ratings.sql first'))); }} style={{ ...btn(false), height: 34, fontSize: 13 }}>Delete</button></div>
         </div>
       ))}
     </section>
