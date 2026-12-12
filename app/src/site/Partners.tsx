@@ -9,7 +9,6 @@ export const COMING: { icon: string; color: string; title: string; text: string 
   { icon: 'ph-bed', color: '#0B5F7C', title: 'Hotels and guest houses', text: 'Places to stay on your route, with what other travellers say about them.' },
   { icon: 'ph-jeep', color: '#9A5208', title: 'Jeeps and rent-a-cars', text: 'Local jeep drivers for the last stretch, and cars with or without a driver.' },
   { icon: 'ph-users-three', color: '#6B3FA0', title: 'Tour guides and porters', text: 'People who know the valleys and the treks, checked by SafarCo first.' },
-  { icon: 'ph-bus', color: '#3B8DFF', title: 'Bus routes', text: 'Which coaches run where, from which stand, and how long they take.' },
   { icon: 'ph-bowl-food', color: '#C4005F', title: 'Food stops', text: 'Dhabas and restaurants along the road, with travellers’ reviews.' }
 ];
 
@@ -20,7 +19,7 @@ export function ComingSoon() {
       <div className="site-wrap">
         <div className="row-head reveal">
           <div><div className="kicker">Coming soon</div><h2>Local services, on your plan</h2>
-            <p className="sub">We’re adding trusted local businesses, starting in the north. They aren’t in SafarCo yet: for now, plans show price ranges and links to check prices.</p></div>
+            <p className="sub">We’re adding trusted local businesses, starting in the north. They aren’t in SafarCo yet: for now, plans show price ranges and links to check prices. For buses, trains and flights, each plan links to the booking websites.</p></div>
           <A href="/partners" className="more">List your business <i className="ph-bold ph-arrow-right" /></A>
         </div>
         <div className="grid g3 coming">
@@ -105,7 +104,7 @@ export function Partners() {
         </div>
         <div className="panel">
           <h3>Who we’re adding first</h3>
-          <p style={{ margin: 0, lineHeight: 1.55, color: 'var(--ink2)' }}>Hotels and guest houses, then jeeps and rent-a-cars, in Hunza, Skardu, Naran, Swat and the other northern valleys. Guides, porters, buses and food stops follow.</p>
+          <p style={{ margin: 0, lineHeight: 1.55, color: 'var(--ink2)' }}>Hotels and guest houses, then jeeps and rent-a-cars, in Hunza, Skardu, Naran, Swat and the other northern valleys. Guides, porters and food stops follow.</p>
         </div>
         <div className="panel">
           <h3>Questions?</h3>

@@ -1,6 +1,14 @@
 // Roman Urdu for SafarCo, keyed by the English text in the code (see src/i18n/index.ts).
 // Anything missing here shows in English. Place names stay in English.
 export const UR: Record<string, string> = {
+  "Bus tickets from Daewoo, NATCO, Faisal Movers and others, and some trains": "Daewoo, NATCO, Faisal Movers aur doosri companiyon ke bus tickets, aur kuch trains",
+  "Bus tickets from the big bus companies": "Bari bus companiyon ke tickets",
+  "Official train times, fares and e-tickets (Rabta)": "Trains ke sarkari auqaat, kiraye aur e-tickets (Rabta)",
+  "The national airline’s own website": "Qaumi airline ki apni website",
+  "Compare flights from PIA, Airblue and other airlines": "PIA, Airblue aur doosri airlines ki flights ka muqabla karein",
+  "Bus, train and flight tickets": "Bus, train aur flight ke tickets",
+  "Other websites": "Doosri websites",
+  "SafarCo doesn’t sell tickets or show timetables. Check times and book on these websites, where their own prices and terms apply.": "SafarCo tickets nahin bechta aur timetable nahin dikhata. Auqaat in websites par dekhein aur wahin book karein, jahan unki apni qeematein aur sharait laagu hoti hain.",
   "No limit": "Koi had nahin",
   "Your days, budget and city": "Aap ke din, budget aur shehar",
   "SafarCo picks the best place and way to go for your wish and budget, and makes the plan. You can change anything after.": "SafarCo aap ki khwahish aur budget ke liye behtareen jagah aur safar ka tareeqa chunta hai, aur plan banata hai. Baad mein sab kuch badal sakte hain.",

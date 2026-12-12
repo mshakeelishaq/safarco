@@ -105,6 +105,19 @@ export function BudgetTab({ v }: { v: View; api: Api }) {
           <div style={css('font-size:10px;font-weight:600;color:var(--mute);margin-top:14px')}>{v.fxNote} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener" style={css('color:inherit')}>{t('Rates by Exchange Rate API')}</a></div>
         </Fold>
 
+        <Fold icon="ph-arrow-square-out" iconColor="var(--sky)" title={t('Bus, train and flight tickets')} summary={t('Other websites')}>
+          <div style={css('font-size:12px;font-weight:600;color:var(--ink2);line-height:1.5')}>{t('SafarCo doesn’t sell tickets or show timetables. Check times and book on these websites, where their own prices and terms apply.')}</div>
+          <div style={css('display:flex;flex-direction:column;gap:12px;margin-top:12px')}>
+            {v.ticketLinks.map(l => (
+              <a key={l.key} href={l.href} target="_blank" rel="noopener" style={css('display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)')}>
+                <div style={css('width:38px;height:38px;flex:none;border-radius:12px;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--sky)')}><i className={`ph-fill ${l.icon}`} /></div>
+                <div style={css('flex:1;min-width:0')}><div style={css('font-size:14px;font-weight:700')}>{l.label}</div><div style={css('font-size:12px;color:var(--mute);font-weight:500;margin-top:1px;line-height:1.4')}>{l.sub}</div></div>
+                <i className="ph-bold ph-arrow-square-out" style={css('flex:none;font-size:16px;color:var(--mute)')} />
+              </a>
+            ))}
+          </div>
+        </Fold>
+
         <Fold icon="ph-seal-check" title={t('About these numbers')} summary={v.priceNotes.every(n => n.ok) ? t('Prices checked') : t('Typical prices')} summaryColor={v.priceNotes.every(n => n.ok) ? 'var(--g)' : 'var(--amb2)'}>
           <div style={css('font-size:12px;font-weight:600;color:var(--ink2);line-height:1.5')}>{t('Live: road distance and route (OpenRouteService), weather (Open-Meteo), places and hotels (OpenStreetMap), dollar rate. Prices that change by operator come from SafarCo’s price list:')}</div>
           <div style={css('display:flex;flex-direction:column;gap:8px;margin-top:12px')}>

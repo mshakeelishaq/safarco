@@ -341,6 +341,15 @@ export function buildView(s: AppState, api: Api) {
     ...(s.vehicle === 'public' ? ['coach'] as Section[] : []), ...(isAir ? ['fares'] as Section[] : []), ...(rows.some(r => /jeep/i.test(r.label)) ? ['jeeps'] as Section[] : [])];
   const priceNotes = used.map(k => ({ key: k, label: t(SECTIONS[k].label), source: t(SECTIONS[k].source), checked: checkedText(k), ok: !isStale(k),
     rate: k === 'fuel' ? t('petrol {petrol}, diesel {diesel} a litre at the pump (government rate + Rs {extra})', { petrol: fmt(pumpPrice()), diesel: fmt(pumpPrice(true)), extra: PUMP_EXTRA }) : '' }));
+  // Tickets: SafarCo has no bus or train timetables, so it links to the websites that sell them (checked Dec 2026).
+  const tk = {
+    bus: [{ key: 'bookme', icon: 'ph-bus', label: 'Bookme', sub: t('Bus tickets from Daewoo, NATCO, Faisal Movers and others, and some trains'), href: 'https://bookme.pk/' },
+      { key: 'sasta-bus', icon: 'ph-bus', label: 'Sastaticket', sub: t('Bus tickets from the big bus companies'), href: 'https://www.sastaticket.pk/bus-tickets' }],
+    train: [{ key: 'pakrail', icon: 'ph-path', label: 'Pakistan Railways', sub: t('Official train times, fares and e-tickets (Rabta)'), href: 'https://www.pakrail.gov.pk/' }],
+    air: [{ key: 'pia', icon: 'ph-airplane-tilt', label: 'PIA', sub: t('The national airline’s own website'), href: 'https://www.piac.com.pk/' },
+      { key: 'sasta-air', icon: 'ph-airplane-tilt', label: 'Sastaticket', sub: t('Compare flights from PIA, Airblue and other airlines'), href: 'https://www.sastaticket.pk/flights-booking' }],
+  };
+  const ticketLinks = isAir ? [...tk.air, ...tk.bus, ...tk.train] : [...tk.bus, ...tk.train, ...tk.air];
   // Jeep tracks (Deosai, Basho…): locals know them, so hire a jeep even with your own 4x4.
   const jeepTrips = s.vehicle === 'air' ? [] : plannedJeeps(s, c0, M);
   const jeepNote = jeepTrips.length ? [{ icon: 'ph-jeep', color: 'var(--amb)', text: t('{places}: hire a local jeep and driver, even with your own 4x4, unless you know these roads and have driven them before.', { places: jeepTrips.map(j => t(j[1])).join(', ') }) }] : [];
@@ -562,7 +571,7 @@ export function buildView(s: AppState, api: Api) {
       return list;
     })(), buildTips, budget, dayPage, totalShort: kShort(total), openDay: (i: number) => set({ dayOpen: i }), vehIcon: VEH[s.vehicle].icon,
     editNote: editCount ? { text: editCount > 1 ? t('{n} changes to the places', { n: editCount }) : t('1 change to the places'), undo: () => set({ edits: NO_EDITS }) } : null,
-    s, c, gate, tip, health, off, isAir, fuelPoints, fuelPins, drivers, afterTrip, guide, bestNow, tripSeason, wPlan, rPoints, selCorridor: sug.sel?.corridor, stays, nearby, priceNotes, ratesNote: isAir ? t('Flight fares are tentative: tap a flight day to see live fares. Confirm with the airline before you book.')
+    s, c, gate, tip, health, off, isAir, fuelPoints, fuelPins, drivers, afterTrip, guide, bestNow, tripSeason, wPlan, rPoints, selCorridor: sug.sel?.corridor, stays, nearby, priceNotes, ticketLinks, ratesNote: isAir ? t('Flight fares are tentative: tap a flight day to see live fares. Confirm with the airline before you book.')
       : t('Prices: {checked}. Confirm with the operator before you book.', { checked: checkedText(s.vehicle === 'public' ? 'coach' : 'hire') }),
     fxNote: fx.live ? (fx.updated ? t('US$ at 1 USD = PKR {rate} ({updated})', { rate: fx.pkrPerUsd.toFixed(2), updated: fx.updated }) : t('US$ at 1 USD = PKR {rate}', { rate: fx.pkrPerUsd.toFixed(2) })) : t('US$ at about PKR {rate} (live rate unavailable)', { rate: fx.pkrPerUsd }),
     wiki: { loading: !wikiE || wikiE.status === 'loading', info: wikiE && wikiE.status === 'ok' ? wikiE.data : null },
