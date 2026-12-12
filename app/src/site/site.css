@@ -25,6 +25,11 @@
 .btn-ghost { background: var(--fill); color: var(--ink); border: 1px solid var(--line2); }
 .btn-glass { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.4); backdrop-filter: blur(8px); }
 .btn-sm { min-height: 40px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
+/* Links that look like buttons keep their own text colour (".site a" would otherwise make it inherit). */
+.site a.btn-sun { color: #2A1A00; }
+.site a.btn-ink { color: #fff; }
+.site a.btn-ghost { color: var(--ink); }
+.site a.btn-glass { color: #fff; }
 
 /* Hero */
 .hero { position: relative; min-height: 88vh; display: flex; align-items: flex-end; color: #fff; background: #0B2F3D center/cover no-repeat; }
