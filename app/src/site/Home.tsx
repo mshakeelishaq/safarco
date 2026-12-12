@@ -119,7 +119,7 @@ export function Home() {
           <div>
             <div className="kicker" style={{ color: '#FFD27A' }}>The SafarCo app</div>
             <h2>Take the plan with you</h2>
-            <p>Add SafarCo to your phone’s home screen. It opens like an app, keeps your trips, and works without signal on the road.</p>
+            <p>SafarCo runs in your browser, so there’s nothing to download from an app store. Add it to your phone’s home screen and it opens like an app, keeps your trips, and works without signal on the road. Android and iPhone apps may come later.</p>
             <ul>
               <li><i className="ph-fill ph-check-circle" style={{ color: '#FFD27A' }} />Today’s drive, with where you are on the road</li>
               <li><i className="ph-fill ph-check-circle" style={{ color: '#FFD27A' }} />Offline maps and plan</li>
