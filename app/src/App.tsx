@@ -15,6 +15,7 @@ import { followCopyUrl } from './trips';
 import { isoOff, mon as monthOf } from './engine/format';
 import { MONTH_FULL } from './engine/data';
 import { markRated, ratedKey } from './rated';
+import { cleanScores } from './reviewParts';
 import { setReviews } from './reviews';
 import { setFoodTips } from './foodtips';
 import { t as tx } from './i18n';
@@ -304,11 +305,11 @@ export function App() {
   };
   const newTrip = () => { clearCurrent(); set({ screen: 'onboard', step: 0, sheet: 'none', settings: false, savedId: null }); };
   const google = () => { try { localStorage.setItem('safarco-after-signin', '1'); } catch { /* storage blocked */ } signInWithGoogle().catch(() => set({ sheet: 'none', toast: tx('Couldn’t open Google sign-in. Try again.') })); };
-  const feedback = (message: string, contact: string) => {
-    if (cloudEnabled) return sendFeedback(message, contact, location.pathname + (stRef.current.screen === 'app' ? ` · ${defaultName(tripData(stRef.current))}` : ''));
+  const feedback = (message: string, contact: string, rating: number | null) => {
+    if (cloudEnabled) return sendFeedback(message, contact, location.pathname + (stRef.current.screen === 'app' ? ` · ${defaultName(tripData(stRef.current))}` : ''), rating);
     const to = CONTACT_EMAIL;
     if (!to) return Promise.reject(new Error('Feedback is not set up'));
-    location.href = `mailto:${to}?subject=${encodeURIComponent('SafarCo feedback')}&body=${encodeURIComponent(message + (contact ? `\n\nContact: ${contact}` : ''))}`;
+    location.href = `mailto:${to}?subject=${encodeURIComponent('SafarCo feedback')}&body=${encodeURIComponent((rating ? `${'★'.repeat(rating)}\n\n` : '') + message + (contact ? `\n\nContact: ${contact}` : ''))}`;
     return Promise.resolve();
   };
 
@@ -491,8 +492,8 @@ export function App() {
           <FoodSheet open={s.sheet === 'food'} target={s.foodFor} user={user} onGoogle={google} onClose={() => set({ sheet: 'none' })}
             onSend={tip => s.foodFor ? submitFoodTip({ ...tip, dest: s.foodFor.dest }, user?.name.split(' ')[0] || 'Traveller') : Promise.reject(new Error('No place'))} />
           <ReviewSheet open={s.sheet === 'review'} target={s.reviewFor} user={user} onGoogle={google} onClose={() => set({ sheet: 'none' })}
-            onSend={(rating, comment) => { const r = s.reviewFor; if (!r) return Promise.reject(new Error('Nothing to rate'));
-              return submitReview(r.kind, r.id, rating, comment, user?.name.split(' ')[0] || 'Traveller', r.date).then(() => markRated(ratedKey(r.kind, r.id))); }} />
+            onSend={(rating, comment, scores) => { const r = s.reviewFor; if (!r) return Promise.reject(new Error('Nothing to rate'));
+              return submitReview(r.kind, r.id, rating, comment, user?.name.split(' ')[0] || 'Traveller', r.date, cleanScores(r.kind, scores)).then(() => markRated(ratedKey(r.kind, r.id))); }} />
         </main>
       </div>
     </div>

@@ -1,5 +1,5 @@
 // The price list: every price SafarCo can't get live for free (fuel, tolls, stays,
-// hire, coach, flights, jeeps), plus road alerts. The admin edits it at /admin and
+// hire, coach, flights, jeeps), plus road alerts. The admin edits it on the admin page and
 // it's stored in Supabase; each section records the date it was last checked.
 import { DESTS, EDGES, FARES, P, TIERS, VEH, type TierId } from './engine/data';
 import { resetTripCache } from './engine/engine';

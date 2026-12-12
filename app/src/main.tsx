@@ -15,7 +15,7 @@ import '@fontsource/jetbrains-mono/500.css';
 import './icons/icons.css';
 import './styles.css';
 import { App } from './App';
-import { Admin } from './pages/Admin';
+import { isAdminPath } from './adminpath';
 import { Privacy, Terms } from './pages/Legal';
 import { Follow } from './pages/Follow';
 import { Split } from './pages/Split';
@@ -25,6 +25,9 @@ import { expandShort, noteVisit } from './source';
 import { lazy, Suspense } from 'react';
 // The new website, stage 1 (its WebGL and styles load only on that page).
 const Preview = lazy(() => import('./preview/Preview').then(m => ({ default: m.Preview })));
+// The admin page loads only at its private address (see adminpath.ts).
+const AdminPage = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })));
+const Admin = () => <Suspense fallback={null}><AdminPage /></Suspense>;
 
 // Short links (www.safarco.pk/ig, /ig/story…) open their page with the link's tags, so visits from Instagram can be counted.
 const short = expandShort(location.pathname.replace(/\/+$/, '') || '/');
@@ -34,7 +37,12 @@ const path = location.pathname.replace(/\/+$/, '') || '/';
 // app and for trip links shared before the planner moved.
 const q = new URLSearchParams(location.search), installed = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 const planner = path === '/plan' || (path === '/' && !q.has('home') && (installed || q.has('trip')));
-const Page = path === '/preview' ? () => <Suspense fallback={null}><Preview /></Suspense> : path === '/admin' ? Admin : path === '/privacy' ? Privacy : path === '/terms' ? Terms : path === '/follow' ? Follow : path === '/split' ? Split : planner ? App : Site;
+let Page = path === '/preview' ? () => <Suspense fallback={null}><Preview /></Suspense> : path === '/privacy' ? Privacy : path === '/terms' ? Terms : path === '/follow' ? Follow : path === '/split' ? Split : planner ? App : Site;
+// Any other address is a website page or "Page not found", unless it is the admin's private address.
+if (Page === Site && path !== '/' && await isAdminPath(path)) {
+  Page = Admin;
+  const robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex, nofollow'; document.head.append(robots);
+}
 createRoot(document.getElementById('root')!).render(<><Page /><InstallHost /></>);
 
 if (import.meta.env.PROD) {

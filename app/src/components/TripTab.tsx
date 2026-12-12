@@ -14,7 +14,7 @@ const card = 'border-radius:30px;padding:18px 18px 16px;background:var(--card);b
 
 type Banner = { bg?: string; border?: string; tile?: string; icon?: string; title?: string; msg?: string };
 /** Star rating, review count, latest comments and a "Rate" link for a trusted hotel or driver. */
-export function Ratings({ r, onRate }: { r: { avg: number; count: number; text: string; latest: { key: string; stars: number; comment: string; author: string; date: string }[] } | null; onRate: (() => void) | null }) {
+export function Ratings({ r, onRate }: { r: { avg: number; count: number; text: string; parts?: { key: string; label: string; avg: number }[]; latest: { key: string; stars: number; comment: string; author: string; date: string }[] } | null; onRate: (() => void) | null }) {
   if (!r) return null;
   return (
     <div style={css('margin-top:6px')}>
@@ -24,6 +24,7 @@ export function Ratings({ r, onRate }: { r: { avg: number; count: number; text: 
         {onRate ? <button onClick={onRate} style={css('margin-left:auto;min-height:32px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px')}><i className="ph-bold ph-star" />{t('Rate')}</button>
         : <span style={css('margin-left:auto;font-size:11px;font-weight:700;color:var(--mute)')}>{t('Rate after your stay')}</span>}
       </div>
+      {r.parts && r.parts.length > 0 && <div style={css('font-size:12px;font-weight:700;color:var(--ink2);margin-top:4px')}>{r.parts.map(p => `${t(p.label)} ${p.avg.toFixed(1)}★`).join(' · ')}</div>}
       {r.latest.map(c => <div key={c.key} style={css('font-size:12px;font-weight:500;color:var(--ink2);line-height:1.45;margin-top:6px')}>“{c.comment}” <span style={css('color:var(--mute);font-weight:700')}>· {c.author}, {c.date} · {c.stars}★</span></div>)}
     </div>
   );
