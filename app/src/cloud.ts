@@ -226,17 +226,17 @@ export async function getFollow(id: string): Promise<FollowView | null> {
 
 // ---- Businesses that want to be listed (supabase/partners.sql) --------------------------
 export type BusinessKind = 'hotel' | 'jeep' | 'car' | 'guide' | 'porter' | 'bus' | 'food' | 'other';
-export type BusinessStatus = 'new' | 'contacted' | 'listed' | 'not_now';
-export interface BusinessSignup { id: number; created_at: string; name: string; business: string; kind: BusinessKind; place: string; phone: string; note: string; status: BusinessStatus }
+export type BusinessStatus = 'new' | 'contacted' | 'verified' | 'not_now';
+export interface BusinessSignup { id: number; created_at: string; name: string; business: string; kind: BusinessKind; area: string; place: string; phone: string; phone2: string; link: string; note: string; status: BusinessStatus }
 /** The "List your business" form. Anyone can send one; only admins can read them. */
-export async function sendBusinessSignup(f: Pick<BusinessSignup, 'name' | 'business' | 'kind' | 'place' | 'phone' | 'note'>) {
+export async function sendBusinessSignup(f: Pick<BusinessSignup, 'name' | 'business' | 'kind' | 'area' | 'place' | 'phone' | 'phone2' | 'link' | 'note'>) {
   if (!sb) throw new Error('The form is not set up');
-  const { error } = await sb.from('business_signups').insert({ name: f.name.trim().slice(0, 80), business: f.business.trim().slice(0, 120), kind: f.kind, place: f.place.trim().slice(0, 80), phone: f.phone.trim().slice(0, 20), note: f.note.trim().slice(0, 500) });
+  const { error } = await sb.from('business_signups').insert({ name: f.name.trim().slice(0, 80), business: f.business.trim().slice(0, 120), kind: f.kind, area: f.area.slice(0, 40), place: f.place.trim().slice(0, 80), phone: f.phone.trim().slice(0, 20), phone2: f.phone2.trim().slice(0, 20), link: f.link.trim().slice(0, 200), note: f.note.trim().slice(0, 500) });
   if (error) throw error;
 }
 export async function listBusinessSignups(): Promise<BusinessSignup[]> {
   if (!sb) return [];
-  const { data, error } = await sb.from('business_signups').select('id,created_at,name,business,kind,place,phone,note,status').order('created_at', { ascending: false }).limit(1000);
+  const { data, error } = await sb.from('business_signups').select('id,created_at,name,business,kind,area,place,phone,phone2,link,note,status').order('created_at', { ascending: false }).limit(1000);
   if (error) throw error; return data as BusinessSignup[];
 }
 export async function setBusinessStatus(id: number, status: BusinessStatus) {

@@ -43,7 +43,7 @@ export function Privacy() {
       <H>Feedback and errors</H>
       <p>If you send feedback, we store your message and any contact details you add, to reply and to fix the app. If the app crashes, it sends us a short technical error report with no personal details.</p>
       <H>If you list your business</H>
-      <p>If you sign up on the <b>List your business</b> page, we store your name, business name and type, town and phone or WhatsApp number, plus any note you add. Only the SafarCo team can see them, and we use them only to contact you about listing your business. To have them deleted, contact us at {contact}.</p>
+      <p>If you sign up on the <b>List your business</b> page, we store your name, business name and type, nearest destination and town, WhatsApp and phone numbers, what you write about your business and any photo link you add. Only the SafarCo team can see them, and we use them to contact you and check your business. If we list it after checking, travellers see its name, area, a short note and a WhatsApp button, and we ask you before we show your number. To have them deleted, contact us at {contact}.</p>
       <H>Where visitors come from</H>
       <p>To learn which posts and links bring people to SafarCo, the app counts where each visit came from (for example Instagram or Google, from the link or the website you came from) and when a plan is made. These counts hold no name, email, location or device ID, and don’t use cookies.</p>
       <H>Children</H>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { A, Footer, Header, usePage } from './Site';
 import { cloudEnabled, sendBusinessSignup, type BusinessKind } from '../cloud';
 import { IG_HANDLE, IG_MESSAGE } from '../contact';
+import { AREAS } from '../local';
 
 export const COMING: { icon: string; color: string; title: string; text: string }[] = [
   { icon: 'ph-bed', color: '#0B5F7C', title: 'Hotels and guest houses', text: 'Places to stay on your route, with what other travellers say about them.' },
@@ -43,19 +44,23 @@ const KINDS: [BusinessKind, string][] = [['hotel', 'Hotel or guest house'], ['je
 
 export function Partners() {
   usePage('List your business', 'Hotels, guest houses, jeep and car drivers, tour guides, porters and food stops in Pakistan: sign up early to be listed on SafarCo, the free trip planner.');
-  const [f, setF] = useState({ name: '', business: '', kind: '' as BusinessKind | '', place: '', phone: '', note: '', agree: false, website: '' });
+  const [f, setF] = useState({ name: '', business: '', kind: '' as BusinessKind | '', area: '', place: '', phone: '', phone2: '', link: '', note: '', agree: false, website: '' });
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle'), [err, setErr] = useState('');
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p });
-  const phoneOk = /^[0-9+() -]{7,20}$/.test(f.phone.trim()) && f.phone.replace(/\D/g, '').length >= 7;
+  const numOk = (n: string) => /^[0-9+() -]{7,20}$/.test(n.trim()) && n.replace(/\D/g, '').length >= 7;
+  const phoneOk = numOk(f.phone);
   const send = async () => {
     if (f.website) { setState('sent'); return; } // a robot filled the hidden box
     if (f.name.trim().length < 2) return setErr('Please add your name.');
     if (!f.kind) return setErr('Please choose what kind of business it is.');
-    if (f.place.trim().length < 2) return setErr('Please add the city or valley you work in.');
-    if (!phoneOk) return setErr('Please add a phone or WhatsApp number, for example 0300 1234567.');
+    if (f.place.trim().length < 2) return setErr('Please add the town or village you work in.');
+    if (!phoneOk) return setErr('Please add your WhatsApp number, for example 0300 1234567.');
+    if (f.phone2.trim() && !numOk(f.phone2)) return setErr('Please check the second number, or leave it empty.');
+    if (f.note.trim().length < 20) return setErr('Please tell travellers a little about your business (a sentence or two).');
+    if (f.link.trim() && !/^https:\/\/\S+\.\S+/.test(f.link.trim())) return setErr('Please paste the full link to your photos, starting with https://, or leave it empty.');
     if (!f.agree) return setErr('Please tick the box so we can contact you.');
     setErr(''); setState('sending');
-    try { await sendBusinessSignup({ name: f.name, business: f.business, kind: f.kind, place: f.place, phone: f.phone, note: f.note }); setState('sent'); } catch { setState('error'); }
+    try { await sendBusinessSignup({ name: f.name, business: f.business, kind: f.kind, area: f.area, place: f.place, phone: f.phone, phone2: f.phone2, link: f.link, note: f.note }); setState('sent'); } catch { setState('error'); }
   };
   const input = { font: 'inherit', fontSize: 16, color: 'var(--ink)', padding: '12px 14px', borderRadius: 14, border: '1px solid var(--line2)', background: 'var(--card)' } as const;
   return <>
@@ -77,14 +82,22 @@ export function Partners() {
                 {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>
-            <label className="field">City, town or valley<input value={f.place} onChange={e => set({ place: e.target.value })} placeholder="e.g. Karimabad, Hunza" maxLength={80} required /></label>
-            <label className="field">Phone or WhatsApp<input value={f.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="0300 1234567" maxLength={20} required /></label>
-            <label className="field">Anything else we should know (optional)<textarea value={f.note} onChange={e => set({ note: e.target.value })} placeholder="Rooms, vehicles, routes, languages, prices…" maxLength={500} style={{ minHeight: 90 }} /></label>
+            <label className="field">Nearest SafarCo destination or town
+              <select value={f.area} onChange={e => set({ area: e.target.value })} style={input}>
+                <option value="">Somewhere else</option>
+                {(['Destinations', 'Towns'] as const).map(g => <optgroup key={g} label={g}>{AREAS.filter(a => a.group === g).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>)}
+              </select>
+            </label>
+            <label className="field">Your town or village<input value={f.place} onChange={e => set({ place: e.target.value })} placeholder="e.g. Karimabad, Hunza" maxLength={80} required /></label>
+            <label className="field">WhatsApp number<input value={f.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" autoComplete="tel" placeholder="0300 1234567" maxLength={20} required /></label>
+            <label className="field">Another number for calls (optional)<input value={f.phone2} onChange={e => set({ phone2: e.target.value })} inputMode="tel" placeholder="0300 7654321" maxLength={20} /></label>
+            <label className="field">About your business<textarea value={f.note} onChange={e => set({ note: e.target.value })} placeholder="Rooms or vehicles, routes, languages, usual prices, what makes you good" maxLength={500} style={{ minHeight: 90 }} required /></label>
+            <label className="field">Link to your photos (optional)<input value={f.link} onChange={e => set({ link: e.target.value })} inputMode="url" placeholder="Your Instagram, Facebook or Google Maps page" maxLength={200} /><span style={{ fontSize: 13, color: 'var(--mute)', fontWeight: 500 }}>We’ll also ask for 2 or 3 photos on WhatsApp.</span></label>
             {/* Hidden from people; robots fill it in. */}
             <label style={{ position: 'absolute', left: -9999, width: 1, height: 1, overflow: 'hidden' }} aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={e => set({ website: e.target.value })} /></label>
             <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 15, lineHeight: 1.5, color: 'var(--ink2)' }}>
               <input type="checkbox" checked={f.agree} onChange={e => set({ agree: e.target.checked })} style={{ width: 20, height: 20, marginTop: 2, flex: 'none' }} />
-              <span>SafarCo may contact me on this number about listing my business.</span>
+              <span>I run this business, and SafarCo may contact me on WhatsApp or by phone about listing it.</span>
             </label>
             {err && <div className="note amb"><span>{err}</span></div>}
             {state === 'error' && <div className="note cor"><span>Couldn’t send just now. Try again, or message us on Instagram.</span></div>}
@@ -98,8 +111,8 @@ export function Partners() {
           <h3>What happens next</h3>
           <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6, color: 'var(--ink2)' }}>
             <li>We call or WhatsApp you to learn about your business.</li>
-            <li>We check it, starting with places we and other travellers know.</li>
-            <li>When listings open, travellers see you on the days their plan passes your area, with a button to WhatsApp you.</li>
+            <li>We check your business. Nothing goes on SafarCo before that.</li>
+            <li>Once checked, you show on travellers’ plans that pass your area, marked “Recommended by SafarCo”, with a button to WhatsApp you. Hotels, jeeps and rent-a-cars come first.</li>
           </ol>
         </div>
         <div className="panel">

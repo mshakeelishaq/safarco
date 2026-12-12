@@ -391,7 +391,12 @@ export function Admin() {
 
         </>}
         {tab === 'users' && <UsersTab />}
-        {tab === 'business' && <BusinessTab />}
+        {tab === 'business' && <BusinessTab onAddToPlans={r => {
+          const name = r.business || r.name, note = [r.place, r.note.split('\n')[0]].filter(Boolean).join(' · ').slice(0, 140);
+          upd(l => { if (r.kind === 'hotel') l.hotels.push({ id: rid(), name, area: r.area, tier: 'standard', price: 0, phone: r.phone, note, checked: today(), active: true });
+            else l.drivers.push({ id: rid(), name, area: r.area, vehicle: r.kind === 'jeep' ? 'Jeep' : 'Car', seats: 0, rate: 0, phone: r.phone, note, checked: today(), active: true }); });
+          setTab('trusted'); setStatus(`Added ${name}${r.area ? '' : ': choose its place'}. Check the details and price, then tap Save changes to show it on plans.`);
+        }} />}
         {tab === 'sources' && <SourcesTab />}
         {tab === 'feedback' && <>
     <section style={box}><h2 style={css('margin:0 0 10px;font-size:18px')}>Feedback ({fb.length})</h2>

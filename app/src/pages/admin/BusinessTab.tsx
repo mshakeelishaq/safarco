@@ -3,16 +3,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { css } from '../../lib/css';
 import { deleteBusinessSignup, listBusinessSignups, listSources, setBusinessStatus, type BusinessKind, type BusinessSignup, type BusinessStatus, type SourceRow } from '../../cloud';
-import { waLink } from '../../local';
+import { areaOf, waLink } from '../../local';
 import { H2, Tag, box, small, text } from './ui';
 
 const KIND: Record<BusinessKind, string> = { hotel: 'Hotel or guest house', jeep: 'Jeep', car: 'Rent-a-car or driver', guide: 'Tour guide', porter: 'Porter', bus: 'Bus or coach', food: 'Restaurant or dhaba', other: 'Other' };
-const STATUS: [BusinessStatus, string][] = [['new', 'New'], ['contacted', 'Contacted'], ['listed', 'Listed'], ['not_now', 'Not now']];
+const STATUS: [BusinessStatus, string][] = [['new', 'New, not verified'], ['contacted', 'Contacted'], ['verified', 'Verified'], ['not_now', 'Not now']];
+/** Kinds that travellers' plans can show today: hotels as stays, jeeps and cars as trusted drivers. */
+export const PLAN_KINDS: BusinessKind[] = ['hotel', 'jeep', 'car'];
 const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const setupMsg = (e: unknown, what: string) => /business_signups|visit_sources|relation|schema cache/i.test((e as Error)?.message || '')
   ? 'This section isn’t set up yet: paste app/supabase/partners.sql into Supabase → SQL Editor → New query → Run, then reload.' : `Couldn’t load ${what}: ${(e as Error)?.message || 'unknown error'}`;
 
-export function BusinessTab() {
+export function BusinessTab({ onAddToPlans }: { onAddToPlans: (r: BusinessSignup) => void }) {
   const [rows, setRows] = useState<BusinessSignup[] | null>(null), [err, setErr] = useState(''), [show, setShow] = useState<BusinessStatus | 'all'>('all'), [q, setQ] = useState('');
   useEffect(() => { listBusinessSignups().then(setRows).catch(e => setErr(setupMsg(e, 'sign-ups'))); }, []);
   if (err) return <section style={box}><H2>Business sign-ups</H2><p style={css('color:var(--cor);font-weight:700;margin:0')}>{err}</p></section>;
@@ -22,7 +24,7 @@ export function BusinessTab() {
   const list = rows.filter(r => (show === 'all' || r.status === show) && (!q || `${r.name} ${r.business} ${r.place} ${r.phone}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <section style={box}>
-      <H2 sub="From the “List your business” form on the website (/partners). Call or WhatsApp each one, then mark where it stands. To show a hotel or driver in travellers’ plans, add it under Hotels and drivers.">Business sign-ups</H2>
+      <H2 sub="From the “List your business” form on the website (/partners). Every sign-up starts as new and not verified, and travellers never see it. Call or WhatsApp each one and check it. For a hotel, jeep or rent-a-car, Verify and add to plans copies it to Hotels and drivers: tap Save changes there and it shows on plans with the “Recommended by SafarCo” badge.">Business sign-ups</H2>
       <div style={css('display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px')}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, place or number…" style={{ ...text, flex: '1 1 220px', width: 'auto' }} />
         <select value={show} onChange={e => setShow(e.target.value as typeof show)} style={{ ...text, width: 'auto' }}>
@@ -34,14 +36,16 @@ export function BusinessTab() {
         <div key={r.id} style={css('padding:12px 0;border-bottom:1px solid var(--line)')}>
           <div style={css('display:flex;gap:8px;align-items:center;flex-wrap:wrap')}>
             <b style={css('font-size:15px')}>{r.business || r.name}</b><Tag>{KIND[r.kind] || r.kind}</Tag>
-            <Tag tone={r.status === 'new' ? 'amb' : r.status === 'listed' ? 'g' : 'mute'}>{STATUS.find(s => s[0] === r.status)?.[1] || r.status}</Tag>
+            <Tag tone={r.status === 'new' ? 'amb' : r.status === 'verified' ? 'g' : 'mute'}>{STATUS.find(s => s[0] === r.status)?.[1] || r.status}</Tag>
           </div>
-          <div style={css('font-size:13px;color:var(--mute);margin-top:3px;line-height:1.5')}>{r.business ? `${r.name} · ` : ''}{r.place} · {r.phone} · signed up {day(r.created_at)}</div>
+          <div style={css('font-size:13px;color:var(--mute);margin-top:3px;line-height:1.5')}>{r.business ? `${r.name} · ` : ''}{r.place}{r.area ? ` (near ${areaOf(r.area)?.name || r.area})` : ''} · WhatsApp {r.phone}{r.phone2 ? ` · calls ${r.phone2}` : ''} · signed up {day(r.created_at)}</div>
           {r.note && <div style={css('font-size:14px;margin-top:4px;line-height:1.5;white-space:pre-wrap')}>{r.note}</div>}
+          {/^https:\/\//.test(r.link) && <div style={css('font-size:13px;margin-top:4px;word-break:break-all')}>Photos: <a href={r.link} target="_blank" rel="noreferrer noopener">{r.link}</a> <span style={css('color:var(--mute)')}>(sent by the business, check it before you open it)</span></div>}
           <div style={css('display:flex;gap:6px;flex-wrap:wrap;margin-top:8px')}>
             <a href={waLink(r.phone)} target="_blank" rel="noreferrer" style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}><i className="ph-fill ph-whatsapp-logo" />WhatsApp</a>
             <a href={`tel:${r.phone.replace(/[^0-9+]/g, '')}`} style={{ ...small, display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}><i className="ph-fill ph-phone" />Call</a>
-            {STATUS.filter(([k]) => k !== r.status).map(([k, l]) => <button key={k} onClick={() => status(r, k).catch(() => alert('Couldn’t save. Try again.'))} style={small}>Mark {l.toLowerCase()}</button>)}
+            {PLAN_KINDS.includes(r.kind) && <button onClick={() => status(r, 'verified').then(() => onAddToPlans(r)).catch(() => alert('Couldn’t save. Try again.'))} style={{ ...small, fontWeight: 800 }}><i className="ph-fill ph-seal-check" /> Verify and add to plans</button>}
+            {STATUS.filter(([k]) => k !== r.status && !(k === 'verified' && PLAN_KINDS.includes(r.kind))).map(([k, l]) => <button key={k} onClick={() => status(r, k).catch(() => alert('Couldn’t save. Try again.'))} style={small}>Mark {l.split(',')[0].toLowerCase()}</button>)}
             <button onClick={() => del(r).catch(() => alert('Couldn’t delete. Try again.'))} style={small}><i className="ph-fill ph-trash" /></button>
           </div>
         </div>

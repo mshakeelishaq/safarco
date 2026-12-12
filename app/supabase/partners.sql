@@ -2,18 +2,29 @@
 -- Paste into Supabase → SQL Editor → New query → Run. Safe to run again. Needs schema.sql first (is_admin).
 
 -- "List your business" form: hotels, jeeps, rent-a-cars, guides, porters, buses, food stops.
--- Anyone can send one; only admins can read, update or delete them.
+-- Anyone can send one; only admins can read, update or delete them. Every sign-up starts as "new" (not verified)
+-- and is never shown to travellers: a business reaches plans only when an admin adds it under Hotels and drivers.
 create table if not exists public.business_signups (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   name text not null check (char_length(name) between 2 and 80),
   business text not null default '' check (char_length(business) <= 120),
   kind text not null check (kind in ('hotel', 'jeep', 'car', 'guide', 'porter', 'bus', 'food', 'other')),
+  area text not null default '' check (char_length(area) <= 40),
   place text not null check (char_length(place) between 2 and 80),
   phone text not null check (phone ~ '^[0-9+() -]{7,20}$'),
+  phone2 text not null default '' check (phone2 = '' or phone2 ~ '^[0-9+() -]{7,20}$'),
+  link text not null default '' check (link = '' or (char_length(link) <= 200 and link ~ '^https://')),
   note text not null default '' check (char_length(note) <= 500),
-  status text not null default 'new' check (status in ('new', 'contacted', 'listed', 'not_now'))
+  status text not null default 'new' check (status in ('new', 'contacted', 'verified', 'not_now'))
 );
+-- For a table made by an earlier copy of this file.
+alter table public.business_signups add column if not exists area text not null default '' check (char_length(area) <= 40);
+alter table public.business_signups add column if not exists phone2 text not null default '' check (phone2 = '' or phone2 ~ '^[0-9+() -]{7,20}$');
+alter table public.business_signups add column if not exists link text not null default '' check (link = '' or (char_length(link) <= 200 and link ~ '^https://'));
+alter table public.business_signups drop constraint if exists business_signups_status_check;
+update public.business_signups set status = 'verified' where status = 'listed';
+alter table public.business_signups add constraint business_signups_status_check check (status in ('new', 'contacted', 'verified', 'not_now'));
 alter table public.business_signups enable row level security;
 drop policy if exists "Anyone can sign up a business" on public.business_signups;
 create policy "Anyone can sign up a business" on public.business_signups for insert to anon, authenticated with check (status = 'new');
