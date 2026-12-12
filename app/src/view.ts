@@ -408,7 +408,7 @@ export function buildView(s: AppState, api: Api) {
     onClick: () => { const w = WISHES.find(x => x.id === m.wish); set({ mood: m.key, wish: m.wish, tier: m.tier, comfort: m.key === 'relax', pickId: null, ...(s.daysSet ? {} : { days: m.days }), ...(w ? { startDate: w.months.includes(M) && s.startDate >= isoAdd(3) ? s.startDate : nextStartIn(w.months) } : {}) }); } }));
   /** The plan "Plan it for me" builds: for each place that suits the mood, its best way to go; then the best place. */
   const quickPick = () => {
-    const m = s.mood;
+    const m = s.mood, fitsCap = (total: number) => !s.capOn || total <= s.cap;
     // From abroad, each place is timed from the airport that suits it.
     const from = (k: string) => s.abroad && s.airAuto ? bestAirport(k, M) : s.origin, notHome = (k: string) => s.abroad || DST(k).name !== s.origin;
     // Short trips: a day out, a food town, or a scenic road, close enough to come home the same night (a drive may take two days).
@@ -424,12 +424,15 @@ export function buildView(s: AppState, api: Api) {
       // a day out: places (not cities) SafarCo has checked first, then the nearest; a city only if nothing else is near.
       const day1 = (k: string) => +(hrs(k) <= DAY_OUT_H), city = (k: string) => +CITY_PAGES.has(k), known = (k: string) => +(DST(k).checked !== false);
       const order = ids.slice().sort((a, b) => m === 'drive' ? (day1(b) - day1(a)) || hrs(b) - hrs(a) : m === 'food' ? hrs(a) - hrs(b) : (city(a) - city(b)) || (known(b) - known(a)) || hrs(a) - hrs(b));
+      let first: (ReturnType<typeof suggestions>['list'][number] & { days: number }) | null = null;
       for (const k of order) {
         const days = (hrs(k) <= DAY_OUT_H ? 1 : 2) + (s.abroad ? 1 : 0), st = { ...s, mode: 'know' as const, dest: k, corridor: k, days, capOn: false, pickId: null, extra: [] };
         const ok = suggestions(st).list.filter(x => x.ok && x.vehicle !== 'air').sort((a, b) => a.total - b.total)[0];
-        if (ok) return { ...ok, days };
+        // With a budget, the first place that fits it; if none does, the first place at all.
+        if (ok && fitsCap(ok.total)) return { ...ok, days };
+        if (ok && !first) first = { ...ok, days };
       }
-      return null;
+      return first;
     }
     const near = m === 'escape' || m === 'relax' || m === 'family', inM_ = (k: string) => { const b = DST(k).best; return !b || b.includes(M); };
     // An escape, a slow trip or family time: any month without a warning (Murree in November is lovely), no jeep-and-hike places, no ruins.
@@ -439,11 +442,13 @@ export function buildView(s: AppState, api: Api) {
       .filter(k => notHome(k) && (m !== 'north' || /Gilgit/.test(DST(k).region)) && (near ? easy(k) : inM_(k)));
     const opts = ids.flatMap(k => { const l = suggestions({ ...s, mode: 'know', dest: k, corridor: k, capOn: false, pickId: null, extra: [] }).list.filter(x => x.ok);
       const road = l.filter(x => flyNorth(s, k) ? x.vehicle === 'air' : x.vehicle !== 'air'), roomy = (x: typeof l[number]) => s.days - x.minDays >= 1;
-      const best = [road.filter(roomy), l.filter(roomy), road, l].find(x => x.length)?.slice().sort((a, b) => a.total - b.total)[0];
-      return best ? [{ ...best, roomy: roomy(best), known: DST(k).checked !== false, hours: trip(k, from(k), M).hours }] : []; });
+      // Within the traveller's budget when one is set: the best way to go that fits, else the cheapest.
+      const inCap = (x: typeof l[number]) => fitsCap(x.total), sets = [road.filter(roomy), l.filter(roomy), road, l];
+      const best = [...sets.map(x => x.filter(inCap)), ...sets].find(x => x.length)?.slice().sort((a, b) => a.total - b.total)[0];
+      return best ? [{ ...best, roomy: roomy(best), fits: inCap(best), known: DST(k).checked !== false, hours: trip(k, from(k), M).hours }] : []; });
     // Near and easy first for an escape, a slow trip or family time; otherwise SafarCo's favourites, then the best value.
     const fav = (k: string) => { const i = ids.indexOf(k); return i < 0 ? 99 : i; };
-    return opts.sort((a, b) => +risky(a.corridor) - +risky(b.corridor) || +b.known - +a.known || +b.roomy - +a.roomy || (near ? a.hours - b.hours : fav(a.corridor) - fav(b.corridor)) || a.total - b.total)[0] || null;
+    return opts.sort((a, b) => +risky(a.corridor) - +risky(b.corridor) || +b.fits - +a.fits || +b.known - +a.known || +b.roomy - +a.roomy || (near ? a.hours - b.hours : fav(a.corridor) - fav(b.corridor)) || a.total - b.total)[0] || null;
   };
   const wishPicks = W ? { label: t('Best for {wish}', { wish: lowerEn(t(W.label)) }), picks: wishPlaces(W.id).filter(p => (s.abroad || DST(p.id).name !== s.origin)).slice(0, 10)
     .map(p => ({ key: p.id, name: p.name, icon: W.icon, color: W.color, ...pickCard(p.id, p.h), caution: !!p.h.caution, on: s.dest === p.id && s.mode === 'know', onClick: () => set({ mode: 'know', dest: p.id, corridor: p.id, pickId: null }) })) } : null;
@@ -563,7 +568,7 @@ export function buildView(s: AppState, api: Api) {
     wiki: { loading: !wikiE || wikiE.status === 'loading', info: wikiE && wikiE.status === 'ok' ? wikiE.data : null },
     stepLabel: s.quick ? `${s.step + 1} / 2` : `${s.step + 1} / 7`,
     stepBars: (s.quick ? [0, 1] : [0, 1, 2, 3, 4, 5, 6]).map(i => ({ bg: i <= s.step ? 'var(--bar)' : 'var(--line2)', glow: i <= s.step ? 'var(--barGlow)' : 'none' })),
-    ob: s.quick && s.step === 0 ? { title: t('What does your heart want right now?'), sub: t('Pick a feeling. SafarCo finds the place, the way to go and the days.') } : s.quick && s.step === 1 ? { title: t('Your city, and how many days?'), sub: t('SafarCo picks the best place and way to go for your wish, and makes the plan. You can change anything after.') } : obTitles[s.step],
+    ob: s.quick && s.step === 0 ? { title: t('What does your heart want right now?'), sub: t('Pick a feeling. SafarCo finds the place, the way to go and the days.') } : s.quick && s.step === 1 ? { title: t('Your days, budget and city'), sub: t('SafarCo picks the best place and way to go for your wish and budget, and makes the plan. You can change anything after.') } : obTitles[s.step],
     cityCount: CITIES.length,
     // Flying in: the arrival airport, picked for the destination or by the traveller.
     abroad: s.abroad ? {
@@ -660,6 +665,9 @@ export function buildView(s: AppState, api: Api) {
     })(),
     nightsLabel: s.days === 1 ? t('day · home the same night') : nights > 1 ? t('days · {n} nights', { n: nights }) : t('days · {n} night', { n: nights }),
     decDays: () => set({ days: Math.max(1, s.days - 1), daysSet: true }), incDays: () => set({ days: Math.min(14, s.days + 1), daysSet: true }),
+    // "Plan it for me": the whole trip's budget, or no limit.
+    quickBudget: [{ key: 0, label: t('No limit'), onClick: () => set({ capOn: false, pickId: null }), ...chip(!s.capOn) },
+      ...[30000, 60000, 100000, 200000].map(v => ({ key: v, label: kShort(v), onClick: () => set({ capOn: true, cap: v, pickId: null }), ...chip(!!s.capOn && s.cap === v) }))],
     dayPresets: [1, 2, 3, 5, 7].map(d => ({ key: d, label: d === 1 ? t('1 day') : t('{n} days', { n: d }), onClick: () => set({ days: d, daysSet: true }), ...chip(s.days === d) })),
     capBig: fmtN(s.cap), capUsd: `≈ ${usd(s.cap)}`, capPer: t('{amount} ({usd}) per person · {days} days', { amount: fmt(s.cap / s.groupSize), usd: usd(s.cap / s.groupSize), days: s.days }),
     tripMeta: s.groupSize > 1 ? t('{n} travellers · {days} days', { n: s.groupSize, days: s.days }) : t('{n} traveller · {days} days', { n: s.groupSize, days: s.days }),

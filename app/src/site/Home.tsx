@@ -5,6 +5,7 @@ import { seasonOf } from '../engine/seasons';
 import { Hero, planHref, useTraveller } from './Hero';
 import { TravellerFig } from '../components/TravellerFig';
 import { TRAVELLERS, setTraveller } from '../traveller';
+import { ComingSoon } from './Partners';
 
 export function DCard({ c }: { c: ReturnType<typeof bestNow>[number] }) {
   const who = useTraveller();
@@ -110,7 +111,9 @@ export function Home() {
       </div>
     </section>
 
-    <section className="sec" style={{ paddingTop: 0 }}>
+    <ComingSoon />
+
+    <section className="sec">
       <div className="site-wrap">
         <div className="appband reveal">
           <div>

@@ -1,6 +1,6 @@
 // Contact: a message form (goes to the admin's Feedback), Instagram, and email if set.
 import { useState } from 'react';
-import { Footer, Header, usePage } from './Site';
+import { A, Footer, Header, usePage } from './Site';
 import { cloudEnabled, sendFeedback } from '../cloud';
 import { CONTACT_EMAIL, IG_HANDLE, IG_MESSAGE } from '../contact';
 
@@ -41,7 +41,8 @@ export function Contact() {
         </div>
         <div className="panel">
           <h3>Hotels and drivers</h3>
-          <p style={{ margin: 0, lineHeight: 1.55, color: 'var(--ink2)' }}>Run a guest house, or drive a jeep in the north? Tell us about it. Places and drivers we trust are shown first in travellers’ plans, with a WhatsApp button.</p>
+          <p style={{ margin: '0 0 14px', lineHeight: 1.55, color: 'var(--ink2)' }}>Run a guest house, drive a jeep in the north, or guide treks? Sign up early to be listed on SafarCo.</p>
+          <A href="/partners" className="btn btn-ink btn-sm">List your business</A>
         </div>
       </aside>
     </div></section>

@@ -81,6 +81,11 @@ export function Onboarding({ v, api }: { v: View; api: Api }) {
               <div style={css('display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px')}>
                 {v.dayPresets.map(p => <button key={p.key} onClick={p.onClick} aria-pressed={p.bg === 'var(--cta)'} style={css(`height:44px;border-radius:14px;border:1px solid ${p.border};background:${p.bg};color:${p.fg};font-size:13px;font-weight:800;cursor:pointer;transition:all .2s`)}>{p.label}</button>)}
               </div>
+              <SectionLabel style="margin:0 4px 8px">{t('Budget for the whole trip')}</SectionLabel>
+              <div style={css('display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px')}>
+                {v.quickBudget.map(p => <button key={p.key} onClick={p.onClick} aria-pressed={p.bg === 'var(--cta)'} style={css(`height:40px;padding:0 12px;border-radius:13px;border:1px solid ${p.border};background:${p.bg};color:${p.fg};font-size:13px;font-weight:800;cursor:pointer;transition:all .2s`)}>{p.label}</button>)}
+              </div>
+              <div style={css('margin:0 4px 14px;font-size:12px;font-weight:600;color:var(--mute);line-height:1.4')}>{t('For everyone together: fuel, stays, meals and tolls. You can change it in the plan.')}</div>
               <SectionLabel style="margin:0 4px 8px">{t('Your city')}</SectionLabel>
             </>}
             {v.abroad ? (

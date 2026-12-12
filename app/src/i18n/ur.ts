@@ -1,6 +1,11 @@
 // Roman Urdu for SafarCo, keyed by the English text in the code (see src/i18n/index.ts).
 // Anything missing here shows in English. Place names stay in English.
 export const UR: Record<string, string> = {
+  "No limit": "Koi had nahin",
+  "Your days, budget and city": "Aap ke din, budget aur shehar",
+  "SafarCo picks the best place and way to go for your wish and budget, and makes the plan. You can change anything after.": "SafarCo aap ki khwahish aur budget ke liye behtareen jagah aur safar ka tareeqa chunta hai, aur plan banata hai. Baad mein sab kuch badal sakte hain.",
+  "Budget for the whole trip": "Poore safar ka budget",
+  "For everyone together: fuel, stays, meals and tolls. You can change it in the plan.": "Sab ke liye mila kar: petrol, qiyam, khana aur toll. Plan mein badal sakte hain.",
   "+{n} more in the plan below": "Neeche plan mein {n} aur",
   "1 h": "1 ghanta",
   "1 h by jeep": "Jeep se 1 ghanta",

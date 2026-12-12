@@ -21,10 +21,14 @@ import { Follow } from './pages/Follow';
 import { Split } from './pages/Split';
 import { InstallHost } from './components/InstallSheet';
 import { Site } from './site/Site';
+import { expandShort, noteVisit } from './source';
 import { lazy, Suspense } from 'react';
 // The new website, stage 1 (its WebGL and styles load only on that page).
 const Preview = lazy(() => import('./preview/Preview').then(m => ({ default: m.Preview })));
 
+// Short links (www.safarco.pk/ig, /ig/story…) open their page with the link's tags, so visits from Instagram can be counted.
+const short = expandShort(location.pathname.replace(/\/+$/, '') || '/');
+if (short) history.replaceState(null, '', short);
 const path = location.pathname.replace(/\/+$/, '') || '/';
 // The planner is at /plan. The website is everything else, but "/" still opens the planner for the installed
 // app and for trip links shared before the planner moved.
@@ -36,6 +40,8 @@ createRoot(document.getElementById('root')!).render(<><Page /><InstallHost /></>
 if (import.meta.env.PROD) {
   // Anonymous visit counts (Vercel Web Analytics, no cookies).
   inject({ mode: 'production' });
+  // Where this visit came from (Instagram, Google…), counted once per visit on the website and planner.
+  if (Page === App || Page === Site) noteVisit();
   // Crash reports, at most a few per visit.
   let sent = 0;
   const report = (message: string, stack = '') => {
