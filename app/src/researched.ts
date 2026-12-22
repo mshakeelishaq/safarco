@@ -5,14 +5,14 @@ import type { PriceList, Section } from './prices';
 
 export const RESEARCHED_ON = '2026-10-12';
 /** Sections looked up again later than the rest. */
-export const RESEARCHED_LATER: Partial<Record<Section, string>> = { fuel: '2026-12-22' };
+export const RESEARCHED_LATER: Partial<Record<Section, string>> = { fuel: '2026-12-23' };
 
 /** Sections whose figures had 2026 sources. Flights and most jeep trips did not. */
 export const RESEARCHED_SECTIONS: Section[] = ['fuel', 'tolls', 'stays', 'hire', 'coach'];
 
 export const RESEARCHED: { [K in keyof PriceList]?: Partial<PriceList[K]> } = {
-  // OGRA price from 22 Dec 2026 (petrol Rs 301, unchanged; diesel Rs 313, down Re 1 from Rs 314), as reported by Pakistan Observer, PakWheels and Samaa.
-  fuel: { petrol: 301, diesel: 313 },
+  // OGRA price from 23 Dec 2026 (petrol Rs 302, up Re 1 from Rs 301; diesel Rs 313, unchanged), as reported by Dawn and The Express Tribune.
+  fuel: { petrol: 302, diesel: 313 },
   // NHA revisions of 5 Jul (M-2: Rs 1,430) and 10 Jul 2026 (M-1 700, M-3 1,000, M-4 1,350,
   // M-5 1,500, M-14 800, E-35 400), Swat Expressway Rs 270, M-9 Rs 460. Roads that cover
   // part of a motorway are priced by distance; M-Tag rates (cars without M-Tag pay more).
